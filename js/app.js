@@ -33,26 +33,26 @@
           id: 'valore-immobiliare',
           name: 'Valore immobiliare',
           category: 'economia',
-          color: '#3371E2',
-          shape: 'house-fill',
+          color: '#739CD1',
+          shape: 'property-diamond',
           defaultLogic: 'property-grid',
           fixedLogic: true,
           active: true,
           intensity: 62,
-          iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="#3371E2"/>'
+          iconSvg: '<path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.5"/>'
         },
         {
           id: 'posti-di-lavoro',
           name: 'Posti di lavoro',
           category: 'economia',
-          color: '#0099BC',
+          color: '#00A6FF',
           shape: 'job-circle',
           defaultLogic: 'cluster-scatter',
           fixedLogic: true,
           maxDots: 81,
           active: false,
           intensity: 55,
-          iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="#0099BC" stroke-width="2.6"/>'
+          iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="#00A6FF" stroke-width="2.6"/>'
         },
 
         // AMBIENTE
@@ -63,36 +63,36 @@
           shape: 'cross-dot',
           defaultLogic: 'tessellation',
           fixedLogic: true,
-          color: '#61C883',
+          color: '#369E52',
           brownfield: 0,
           active: false,
           intensity: 60,
-          iconSvg: '<path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="3.8"/>'
+          iconSvg: '<path d="M2 2H14V14H2Z M2 8H14 M8 2V14" fill="none" stroke="currentColor" stroke-width="1.2"/>'
         },
         {
           id: 'flora-fauna',
           name: 'Flora e fauna',
           category: 'ambiente',
-          color: '#008A4E',
-          shape: 'hollow-circle',
+          color: '#138A52',
+          shape: 'flora-dot',
           defaultLogic: 'flora-scatter',
           maxDots: 155,
           active: false,
           intensity: 55,
-          iconSvg: '<circle cx="8" cy="8" r="5" fill="none" stroke="#008A4E" stroke-width="2"/>'
+          iconSvg: '<circle cx="8" cy="8" r="4.8" fill="currentColor"/>'
         },
         {
           id: 'falda',
           name: 'Falda',
           category: 'ambiente',
-          color: '#2CC6C6',
+          color: '#1AC2CC',
           contamination: 50,
           shape: 'aquifer-ribbon',
           defaultLogic: 'water-traces',
           fixedLogic: true,
           active: false,
           intensity: 60,
-          iconSvg: '<rect x="1" y="4.5" width="12" height="2" fill="#2CC6C6"/><rect x="3" y="8" width="12" height="2" fill="#740"/>'
+          iconSvg: '<rect x="1" y="4.5" width="12" height="2" fill="#1AC2CC"/><rect x="3" y="8" width="12" height="2" fill="#7A400F"/>'
         },
 
         // ENERGIA E SERVIZI
@@ -100,7 +100,7 @@
           id: 'tralicci',
           name: 'Tralicci',
           category: 'energia',
-          color: '#FFEC3E',
+          color: '#FFD914',
           shape: 'pylon',
           defaultLogic: 'branching-pylons',
           fixedLogic: true,
@@ -111,25 +111,25 @@
           id: 'pressione-rete',
           name: 'Pressione sulle case',
           category: 'energia',
-          color: '#FFEC3E',
-          shape: 'house-fill',
-          defaultLogic: 'settlements',
-          fixedLogic: true,
-          active: true,
-          intensity: 60,
-          iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="#FFEC3E"/>'
-        },
-        {
-          id: 'bollette',
-          name: 'Bollette',
-          category: 'energia',
-          color: '#E0B500',
+          color: '#FFD914',
           shape: 'house-outline',
           defaultLogic: 'settlements',
           fixedLogic: true,
           active: true,
           intensity: 60,
-          iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="none" stroke="#E0B500" stroke-width="1.5"/>'
+          iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+        },
+        {
+          id: 'bollette',
+          name: 'Bollette',
+          category: 'energia',
+          color: '#FFC708',
+          shape: 'house-fill',
+          defaultLogic: 'settlements',
+          fixedLogic: true,
+          active: true,
+          intensity: 60,
+          iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="currentColor"/>'
         },
 
         // SALUTE E VIVIBILITÀ
@@ -137,37 +137,37 @@
           id: 'emissioni',
           name: 'Emissioni',
           category: 'salute',
-          color: '#FFA4E3',
+          color: '#FF9EDF',
           shape: 'square',
           defaultLogic: 'emission-scatter',
           fixedLogic: true,
           active: true,
           intensity: 72,
-          iconSvg: '<rect x="2.5" y="2.5" width="11" height="11" fill="#FFA4E3"/>'
+          iconSvg: '<rect x="2.5" y="2.5" width="11" height="11" fill="#FF9EDF"/>'
         },
         {
           id: 'calore',
           name: 'Calore',
           category: 'salute',
-          color: '#FF5F40',
+          color: '#FF5A36',
           shape: 'halftone',
           defaultLogic: 'heat-island',
           fixedLogic: true,
           mergeDots: false,
           active: true,
           intensity: 76,
-          iconSvg: '<circle cx="4.5" cy="4.5" r="2.5" fill="#FF5F40"/><circle cx="11.5" cy="4.5" r="2.5" fill="#FF5F40"/><circle cx="4.5" cy="11.5" r="2.5" fill="#FF5F40"/><circle cx="11.5" cy="11.5" r="2.5" fill="#FF5F40"/>'
+          iconSvg: '<circle cx="4.5" cy="4.5" r="2.5" fill="#FF5A36"/><circle cx="11.5" cy="4.5" r="2.5" fill="#FF5A36"/><circle cx="4.5" cy="11.5" r="2.5" fill="#FF5A36"/><circle cx="11.5" cy="11.5" r="2.5" fill="#FF5A36"/>'
         },
         {
           id: 'rumore',
           name: 'Rumore',
           category: 'salute',
-          color: '#9E1D6C',
+          color: '#982268',
           defaultLogic: 'diagonal-bands',
           fixedLogic: true,
           active: false,
           intensity: 62,
-          iconSvg: '<path d="M1 8L11 2M2 12L14 5M5 14L15 8" stroke="#9E1D6C"/><path d="M4 11L10 7M8 13L15 8.8" stroke="#9E1D6C" stroke-width="2.4"/>'
+          iconSvg: '<path d="M1 8L11 2M2 12L14 5M5 14L15 8" stroke="#982268"/><path d="M4 11L10 7M8 13L15 8.8" stroke="#982268" stroke-width="2.4"/>'
         }
       ];
 
@@ -181,16 +181,19 @@
         'M-.46 -.25L-.08 -.48L.45 -.30V.42H-.46Z'
       ].map(d => [{ d, path: new Path2D(d) }]);
 
-      // I cinque rettangoli di elettricità.svg, normalizzati al viewBox originale.
+      function diamondPath(x, y, radius) {
+        return `M${x - radius} ${y} L${x} ${y - radius} ${x + radius} ${y} ${x} ${y + radius}Z`;
+      }
+
+      // Moduli del simulatore, applicati alle posizioni generate dallo studio.
       const PYLON_MOTIF = [
-        { d: 'M-0.165862 -0.222574L-0.125535 -0.500369L0.262886 -0.443981L0.222558 -0.166187Z', fill: '#FFEC3E' },
-        { d: 'M-0.262594 0.443731L-0.222266 0.165936L0.166155 0.222324L0.125827 0.500119Z', fill: '#FFEC3E' },
-        { d: 'M-0.499981 0.125712L-0.443593 -0.262709L-0.165798 -0.222381L-0.222186 0.166040Z', fill: '#FFEC3E' },
-        { d: 'M0.166048 0.222444L0.222436 -0.165977L0.500231 -0.125649L0.443843 0.262771Z', fill: '#FFEC3E' },
-        { d: 'M-0.222121 0.165911L-0.165734 -0.222509L0.222687 -0.166122L0.166299 0.222299Z', fill: '#E3FF15' }
+        { d: [[-.17, -.17], [.17, .17], [-.17, .17], [.17, -.17]]
+          .map(([x, y]) => diamondPath(x, y, .33)).join(' '), fill: '#FFB300' },
+        { d: diamondPath(0, 0, .28), fill: '#D8F20C' }
       ];
       const VECTOR_MOTIFS = {
-        pylon: PYLON_MOTIF
+        pylon: PYLON_MOTIF,
+        'property-diamond': [{ d: diamondPath(0, 0, .44) }]
       };
       for (const motif of Object.values(VECTOR_MOTIFS)) {
         for (const stroke of motif) stroke.path = new Path2D(stroke.d);
@@ -199,6 +202,18 @@
       function getVectorMotif(item) {
         if (item.house !== undefined) return HOUSE_FOOTPRINTS[item.house];
         return VECTOR_MOTIFS[item.shape];
+      }
+
+      function getMotifStrokeWidth(item, part) {
+        return item.shape === 'house-outline' ? 0.12 : item.motifStroke ?? part.strokeWidth;
+      }
+
+      function getSoilStrokeWidth(size) {
+        return Math.max(0.65, size * 0.14);
+      }
+
+      function getPylonDash(line) {
+        return [line.strokeWidth * .78, line.strokeWidth * .54];
       }
 
       const FORMATS = {
@@ -228,6 +243,9 @@
       };
       const LOGO_PATHS = CLOUD_EDITION_LOGO.paths.map(path => new Path2D(path));
       const HALFTONE_RADIUS_RATIO = 0.52;
+      const JOB_STROKE_RATIO = 0.28;
+      const JOB_RADIUS_RATIO = (1 - JOB_STROKE_RATIO) / 2;
+      const FLORA_RADIUS_RATIO = 0.49;
       const HOUSE_LAYER_ID = 'pressione-rete';
 
       /* ======================================================================
@@ -244,7 +262,7 @@
           enabled: true,
           color: CLOUD_EDITION_LOGO.color,
           position: 'bottom-left',
-          blocks: [{ text: 'EDIZIONE 0 /// LACCHIARELLA', font: 'Regular', size: 14,
+          blocks: [{ text: 'EDIZIONE 0', font: 'Regular', size: 14,
             column: 1, row: 5, vertical: 'bottom' }]
         },
         effects: EFFECTS_CONFIG.map(e => ({
@@ -255,7 +273,8 @@
         // Motion engine
         anim: {
           mode: 'static',     // 'static' | 'in' | 'out' | 'loop'
-          style: 'plotter-glitch',
+          style: 'simulator',
+          motionTime: 0,
           speed: 1.0,
           progress: 1.0,      // 0..1
           phase: 'hold',      // for loop: 'in' | 'hold' | 'out' | 'pause'
@@ -362,6 +381,100 @@
           }
           return nearest;
         };
+      }
+
+      function effectLevel(intensity) {
+        return clamp(intensity / 200, 0, 1) * 3;
+      }
+
+      function scenarioValue(stops, level) {
+        const lower = Math.min(2, Math.floor(level));
+        return stops[lower] + (stops[lower + 1] - stops[lower]) * (level - lower);
+      }
+
+      function makePropertyGrid(effect, W, H, origin, step, extent, angle, seed) {
+        const items = [];
+        const level = effectLevel(effect.intensity);
+        const radius = scenarioValue([0.13, 0.25, 0.50, 0.50], level);
+        const opacity = scenarioValue([1, 0.90, 0.78, 0.66], level);
+        const channels = [[158, 115, 77, 51], [207, 156, 102, 61], [245, 209, 148, 87]];
+        const color = `rgb(${channels.map(channel => Math.round(scenarioValue(channel, level))).join(',')})`;
+        const parcelAt = createParcelMap(seed, effect.intensity / 100);
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        const cx = origin.x * W, cy = origin.y * H;
+        const span = extent * 1.25;
+        const minCol = Math.floor((cx - span) / step), maxCol = Math.ceil((cx + span) / step);
+        const minRow = Math.floor((cy - span) / step), maxRow = Math.ceil((cy + span) / step);
+
+        function addPass(offset, diamondRadius, passOpacity) {
+          const size = step * diamondRadius / 0.44;
+          for (let row = minRow; row <= maxRow; row++) {
+            for (let col = minCol; col <= maxCol; col++) {
+              const x = (col + offset) * step, y = row * step;
+              const u = (x - cx) / extent, v = (y - cy) / extent;
+              const distance = Math.hypot(u, v);
+              const edgeNoise = fbm2D(x / W * 4.5, y / H * 4.5, seed);
+              if (distance + (edgeNoise - 0.5) * 0.38 >= 1.085) continue;
+              if (parcelAt(u * cos - v * sin, (u * sin + v * cos) * 0.84) === null) continue;
+              items.push({ shape: effect.shape, x, y, size, w: size, h: size, color,
+                opacity: passOpacity, motifStroke: step * 0.045 / size, order: clamp(distance, 0, 1) });
+            }
+          }
+        }
+
+        addPass(0, radius, opacity);
+        if (level > 2) addPass(0.5, 0.5, opacity * (level - 2));
+        return items;
+      }
+
+      function makeHeatPattern(effect, W, H, origin, step, extent, seed, rng) {
+        const items = [];
+        const cx = origin.x * W, cy = origin.y * H;
+        const angle = rng() * Math.PI * 2;
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        const lobes = [
+          [-0.28, 0.01, 0.73, 0.46, 1.00],
+          [0.39, -0.30, 0.63, 0.46, 0.85],
+          [0.63, 0.30, 0.50, 0.34, 0.58],
+          [-0.53, 0.49, 0.34, 0.28, 0.47]
+        ].map(([x, y, w, h, strength]) => ({
+          x: x + (rng() - 0.5) * 0.25, y: y + (rng() - 0.5) * 0.25, w, h, strength
+        }));
+        const merging = effect.mergeDots ? smoothMotion((effect.intensity / 100 - 0.32) / 0.68) : 0;
+        const span = extent * 1.65;
+        const minCol = Math.floor((cx - span) / step), maxCol = Math.ceil((cx + span) / step);
+        const minRow = Math.floor((cy - span) / step), maxRow = Math.ceil((cy + span) / step);
+
+        for (const offset of [0, 0.5]) {
+          for (let row = minRow; row <= maxRow; row++) {
+            for (let col = minCol; col <= maxCol; col++) {
+              const x = (col + offset) * step, y = (row + offset) * step;
+              const dx = (x - cx) / extent, dy = (y - cy) / extent;
+              const u = dx * cos - dy * sin, v = dx * sin + dy * cos;
+              const warpU = u + (fbm2D(u * 3.2 + 8, v * 3.2, seed) - 0.5) * 0.55;
+              const warpV = v + (fbm2D(u * 3.2, v * 3.2 + 7, seed + 31) - 0.5) * 0.5;
+              const grain = fbm2D(u * 7.2 + 4, v * 7.2 + 9, seed + 17);
+              let heat = 0;
+              for (const lobe of lobes) {
+                const d = ((warpU - lobe.x) / lobe.w) ** 2 + ((warpV - lobe.y) / lobe.h) ** 2;
+                heat = Math.max(heat, (1 - d) * lobe.strength);
+              }
+              if (heat <= 0.03) continue;
+              heat = clamp(heat + (grain - 0.5) * 0.38, 0, 1);
+              if (offset && heat < 0.56) continue;
+              if (heat < 0.24 && hash2D(col, row, seed + 41) > heat * 4) continue;
+
+              const fringe = smoothMotion(heat / 0.29);
+              const core = smoothMotion(heat / 0.8);
+              const diameter = (0.25 + 0.67 * core + merging * core * grain * 0.48) * fringe;
+              const size = step * diameter * (offset ? 0.40 : 1) / (2 * HALFTONE_RADIUS_RATIO);
+              if (size < 0.42) continue;
+              items.push({ shape: effect.shape, x, y, size, w: size, h: size, color: effect.color,
+                heatPhase: grain * 6, order: clamp(1 - heat + (grain - 0.5) * 0.12, 0, 1) });
+            }
+          }
+        }
+        return items;
       }
 
       function getClusterCenters(rng, count, spread, focal) {
@@ -670,7 +783,7 @@
             const brownCount = Math.round(fields.size * effect.brownfield / 100);
             const ranked = [...fields.values()].sort((a, b) => a.rank - b.rank);
             for (const field of ranked.slice(0, brownCount)) {
-              for (const item of field.items) item.color = '#634142';
+              for (const item of field.items) item.color = '#75421F';
             }
           }
         }
@@ -845,7 +958,8 @@
             edges.push({ a, b });
             lines.push({
               x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-              color, strokeWidth, opacity: 1, order: Math.max(a.order, b.order)
+              color, strokeWidth, opacity: 1, order: Math.max(a.order, b.order),
+              motionSpan: [a.order, b.order]
             });
           }
 
@@ -1116,76 +1230,19 @@
         }
 
         // ------------------------------------------------------------------
-        // 11. Radial reticules for Calore and Valore immobiliare
+        // 11. Reticoli del valore immobiliare e campi di calore.
         // ------------------------------------------------------------------
-        else if (logic === 'heat-island' || logic === 'property-grid') {
-          const property = logic === 'property-grid';
+        else if (logic === 'property-grid') {
           const origin = focalPoint(0.10);
-          const step = baseUnit * (property ? 1.08 : 1.18);
-          const maxR = (0.10 + intensity * 0.43) * minDim;
-          const merging = effect.mergeDots ? clamp((intensity - 0.32) / 0.68, 0, 1) : 0;
-          const maxDiameterRatio = property ? 0.92 : 0.97 + merging * 0.25;
-          const feathered = property || effect.shape === 'halftone';
-          const radiusRatio = property ? 0.50 : HALFTONE_RADIUS_RATIO;
-          const fieldAngle = property ? (rng() - 0.5) * 1.3 : 0;
-          const cos = Math.cos(fieldAngle);
-          const sin = Math.sin(fieldAngle);
-          const parcelAt = property ? createParcelMap(subSeed, intensity) : null;
-          const cx = origin.x * W;
-          const cy = origin.y * H;
+          const extent = (0.10 + intensity * 0.43) * minDim;
+          const angle = (rng() - 0.5) * 1.3;
+          return { items: makePropertyGrid(effect, W, H, origin, baseUnit * 1.08, extent, angle, subSeed), lines };
+        }
 
-          const span = maxR * (feathered ? 1.25 : 1.2);
-          const startX = Math.floor((cx - span) / step) * step;
-          const endX = cx + span;
-          const startY = Math.floor((cy - span) / step) * step;
-          const endY = cy + span;
-          const smooth = value => {
-            const t = clamp(value, 0, 1);
-            return t * t * (3 - 2 * t);
-          };
-
-          for (let y = startY; y <= endY; y += step) {
-            for (let x = startX; x <= endX; x += step) {
-              const nx = x / W, ny = y / H;
-
-              const nVal = fbm2D(nx * 4.5, ny * 4.5, subSeed);
-              const dx = (x - cx) / maxR;
-              const dy = (y - cy) / maxR;
-              const d = Math.hypot(dx, dy);
-              const effD = d + (nVal - 0.5) * 0.38;
-              const edge = property ? 1.085 : feathered ? 1.06 : 1;
-              if (effD >= edge) continue;
-              if (property) {
-                const u = dx * cos - dy * sin;
-                const v = (dx * sin + dy * cos) * 0.84;
-                if (parcelAt(u, v) === null) continue;
-              }
-
-              const heat = clamp(1 - effD / edge, 0, 1);
-              let size = step * (0.21 + smooth(heat) * 0.70);
-              if (feathered) {
-                const fringe = smooth(heat / (property ? 0.16 : 0.30));
-                const core = smooth(heat / 0.73);
-                const grain = fbm2D(nx * 7.2 + 4, ny * 7.2 + 9, subSeed + 17);
-                const pocket = smooth((grain - 0.40) / 0.32);
-                const dot = property ? 0.46 + core * (0.49 + (grain - 0.5) * 0.26)
-                  : 0.28 + core * (0.62 + (grain - 0.5) * 0.28);
-                // A maglia quadrata gli interstizi restano leggibili anche al massimo.
-                const diameterRatio = Math.min(maxDiameterRatio, (dot + merging * core * pocket * 0.54) * fringe);
-                size = step * diameterRatio / (2 * radiusRatio);
-                if (size < 0.42) continue;
-              }
-              const item = { shape: effect.shape, x, y, size, w: size, h: size, rot: 0, color, order: clamp(d, 0, 1) };
-              if (property) {
-                const col = Math.round(x / step), row = Math.round(y / step);
-                item.house = Math.floor(hash2D(col, row, subSeed + 31) * HOUSE_FOOTPRINTS.length);
-                item.w *= 0.87 + hash2D(col, row, subSeed + 47) * 0.13;
-                item.h *= 0.67 + hash2D(col, row, subSeed + 61) * 0.33;
-                item.rot = hash2D(col, row, subSeed + 89) < 0.31 ? Math.PI / 2 : 0;
-              }
-              items.push(item);
-            }
-          }
+        else if (logic === 'heat-island') {
+          const origin = focalPoint(0.10);
+          const extent = (0.10 + intensity * 0.43) * minDim;
+          return { items: makeHeatPattern(effect, W, H, origin, baseUnit * 1.18, extent, subSeed, rng), lines };
         }
 
         // ------------------------------------------------------------------
@@ -1246,7 +1303,8 @@
               const y2 = cy + (end - seam) * dy + v * dx;
               const width = gap * (0.055 + level * 0.63);
               lines.push({
-                x1, y1, x2, y2, color, strokeWidth: width, opacity: 1, order: 1 - level
+                x1, y1, x2, y2, color, strokeWidth: width, opacity: 1, order: 1 - level,
+                acoustic: { start: levelAt(start, v), end: levelAt(end, v), seam, gap }
               });
             }
           }
@@ -1412,8 +1470,8 @@
         strips.sort((a, b) => a.rank - b.rank);
         const cutoff = Math.round(strips.length * contamination / 100);
         const bands = [
-          createAquiferBand('#774400', strips.slice(0, cutoff)),
-          createAquiferBand('#2CC6C6', strips.slice(cutoff))
+          createAquiferBand('#7A400F', strips.slice(0, cutoff)),
+          createAquiferBand('#1AC2CC', strips.slice(cutoff))
         ].filter(band => band.d);
         return { outline, clip: new Path2D(outline), bands, upper, lower, distances };
       }
@@ -1465,7 +1523,14 @@
             layer = generateEffectLayer(eff, W, H, idx);
           }
           const glitchOrder = createRNG(hash2D(idx, 738, state.variation) * 0x100000000);
-          for (const item of layer.items) item.glitchDelay = glitchOrder();
+          const cloudScale = 15 / Math.min(W, H);
+          for (const item of layer.items) {
+            item.glitchDelay = glitchOrder();
+            if (id === 'emissioni') {
+              item.cloudX = item.x * cloudScale;
+              item.cloudY = item.y * cloudScale;
+            }
+          }
           for (const line of layer.lines) line.glitchDelay = glitchOrder();
           generatedLayers.set(id, layer);
         });
@@ -1498,7 +1563,112 @@
       // true = gli elementi compaiono di colpo; false = crescita morbida (versione precedente).
       const DIRECT_APPEAR = true;
 
-      function computeItemAnim(item, globalProgress, W, H) {
+      function smoothMotion(value) {
+        const t = clamp(value, 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      function pylonImpulse(rank, time) {
+        const pulse = 0.5 + 0.5 * Math.sin((rank * 2.8 - time * 0.60) * Math.PI * 2);
+        return smoothMotion((pulse - 0.55) / 0.45) * 0.82;
+      }
+
+      function emissionVisibility(item, level, time) {
+        const clock = time * 0.12;
+        const frame = Math.floor(clock);
+        const blend = smoothMotion(clock - frame);
+        const seed = state.variation;
+
+        function cloudAt(moment) {
+          const coarse = hash2D(moment, 0, seed) * 97;
+          const detail = hash2D(moment, 1, seed) * 53;
+          return 0.7 * noise2D(item.cloudX + coarse, item.cloudY + coarse, seed)
+            + 0.3 * noise2D(item.cloudX * 2.3 + detail, item.cloudY * 2.3 + detail, seed);
+        }
+
+        // Il retino resta fermo mentre due campi di densità si scambiano.
+        const contrast = Math.hypot(blend, 1 - blend);
+        const density = 0.5 + (cloudAt(frame) * (1 - blend) + cloudAt(frame + 1) * blend - 0.5) / contrast;
+        const threshold = 0.61 + 0.07 * (1 - level / 3);
+        const coverage = 0.9 * smoothMotion((density - threshold + 0.02) / 0.04);
+        const tick = Math.floor(time * 0.5 + item.glitchDelay * 9);
+        const keep = hash2D(Math.floor(item.glitchDelay * 65536), tick, seed);
+        return smoothMotion((coverage - keep) / 0.04);
+      }
+
+      function plotterVisible(progress, delay) {
+        return progress >= 0.999 || (progress > 0.001 && plotterGlitchProgress(progress, delay) > 0);
+      }
+
+      function blackoutAmount(rank, time, level, tower) {
+        const group = Math.floor(rank * 16);
+        const weights = [Math.max(0, 1 - Math.abs(level - 2)), Math.max(0, level - 2)];
+        const rates = tower ? [0.6, 1.2] : [0.7, 1.3];
+        const chances = tower ? [0.35, 0.60] : [0.30, 0.70];
+        return weights.reduce((sum, weight, stage) => {
+          if (!weight) return sum;
+          const tick = Math.floor(time * rates[stage] + group * 0.41);
+          return sum + weight * Number(hash2D(group, tick, 934) < chances[stage]);
+        }, 0);
+      }
+
+      function simulatorItemAnim(item, progress, effect, time) {
+        const rank = item.order;
+        const revealByPlotter = effect.id !== 'calore' && effect.id !== 'emissioni';
+        const alpha = revealByPlotter ? Number(plotterVisible(progress, item.glitchDelay)) : 1;
+        const anim = { alpha, scale: 1, dx: 0, dy: 0 };
+        if (!alpha) return anim;
+
+        switch (effect.id) {
+          case 'calore': {
+            const heat = smoothMotion((progress - 0.84 * rank - 0.03 * (item.heatPhase / 6)) / 0.13);
+            const swell = 0.5 + 0.5 * Math.sin(time * 0.35 + item.heatPhase);
+            anim.alpha = heat > 0.048 ? 0.95 : 0;
+            anim.scale = heat * (0.82 + 0.2 * swell);
+            break;
+          }
+          case 'emissioni': {
+            const level = effectLevel(effect.intensity);
+            const visibility = Math.min(1, progress * 2) * Math.min(1, progress * level * 2);
+            anim.alpha = visibility === 0 ? 0 : 0.72 * visibility * emissionVisibility(item, level, time);
+            break;
+          }
+          case 'posti-di-lavoro':
+          case 'flora-fauna': {
+            const job = effect.id === 'posti-di-lavoro';
+            if (!job && item.glitchDelay < 0.5) break;
+            const distance = item.size * (job ? 0.33 : 0.23);
+            const phase = item.glitchDelay * Math.PI * 2 + time * (job ? 1.2 : 0.55);
+            anim.dx = Math.cos(phase) * distance;
+            anim.dy = Math.sin(phase * 1.43) * distance;
+            break;
+          }
+          case 'tralicci':
+          case 'pressione-rete': {
+            const tower = effect.id === 'tralicci';
+            anim.dark = blackoutAmount(rank, time, effectLevel(effect.intensity), tower) * 0.92;
+            if (tower) anim.light = pylonImpulse(rank, time);
+            break;
+          }
+        }
+        return anim;
+      }
+
+      function motionColor(color, anim) {
+        const light = anim.light || 0;
+        const dark = anim.dark || 0;
+        if (!light && !dark) return color;
+        const hex = Number.parseInt(color.slice(1), 16);
+        const target = [16, 8, 0].map((shift, index) => {
+          const value = (hex >> shift) & 255;
+          const lit = value + ([255, 255, 219][index] - value) * light;
+          return Math.round(lit + ([10, 10, 13][index] - lit) * dark);
+        });
+        return `rgb(${target.join(',')})`;
+      }
+
+      function computeItemAnim(item, globalProgress, W, H, effect, time) {
+        if (state.anim.style === 'simulator') return simulatorItemAnim(item, globalProgress, effect, time);
         if (globalProgress >= 0.999) return { alpha: 1, scale: 1, dx: 0, dy: 0 };
         if (globalProgress <= 0.001) return { alpha: 0, scale: 0, dx: 0, dy: 0 };
 
@@ -1571,7 +1741,7 @@
         const { clip, bands, upper, lower, distances } = item.ribbon;
         const delay = item.order * .38;
         const flow = clamp((progress - delay) / (1 - delay), 0, 1);
-        if (flow === 0) return;
+        if (!flow) return;
 
         ctx.save();
         ctx.translate(item.x, item.y);
@@ -1605,14 +1775,14 @@
         if (anim.alpha <= 0.01 || anim.scale <= 0.01) return;
 
         ctx.save();
-        ctx.globalAlpha = anim.alpha;
+        ctx.globalAlpha = anim.alpha * (item.opacity ?? 1);
         ctx.translate(item.x + anim.dx, item.y + anim.dy);
         if (item.rot) ctx.rotate(item.rot);
         ctx.scale(anim.scale, anim.scale);
 
         const s = item.size;
-        ctx.fillStyle = item.color;
-        ctx.strokeStyle = item.color;
+        ctx.fillStyle = motionColor(item.color, anim);
+        ctx.strokeStyle = ctx.fillStyle;
 
         if (item.ribbon) {
           for (const band of item.ribbon.bands) {
@@ -1627,11 +1797,12 @@
         if (motif) {
           ctx.scale(item.w, item.h);
           for (const stroke of motif) {
-            if (item.shape === 'house-outline') {
-              ctx.lineWidth = 0.12;
+            const strokeWidth = getMotifStrokeWidth(item, stroke);
+            if (strokeWidth) {
+              ctx.lineWidth = strokeWidth;
               ctx.stroke(stroke.path);
             } else {
-              ctx.fillStyle = stroke.fill || item.color;
+              ctx.fillStyle = motionColor(stroke.fill || item.color, anim);
               ctx.fill(stroke.path);
             }
           }
@@ -1664,7 +1835,7 @@
           case 'cross-dot': {
             const arm = s * 0.46;
             const [left, right, top, bottom] = item.crossArms || [arm, arm, arm, arm];
-            ctx.lineWidth = Math.max(1.4, s * 0.32);
+            ctx.lineWidth = getSoilStrokeWidth(s);
             ctx.beginPath();
             ctx.moveTo(-left, 0); ctx.lineTo(right, 0);
             ctx.moveTo(0, -top); ctx.lineTo(0, bottom);
@@ -1672,12 +1843,18 @@
             break;
           }
           case 'job-circle': {
-            ctx.lineWidth = s * 0.204;
+            ctx.lineWidth = s * JOB_STROKE_RATIO;
             ctx.fillStyle = '#FFFFFF';
             ctx.beginPath();
-            ctx.arc(0, 0, s * 0.398, 0, Math.PI * 2);
+            ctx.arc(0, 0, s * JOB_RADIUS_RATIO, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
+            break;
+          }
+          case 'flora-dot': {
+            ctx.beginPath();
+            ctx.arc(0, 0, s * FLORA_RADIUS_RATIO, 0, Math.PI * 2);
+            ctx.fill();
             break;
           }
           case 'hollow-circle': {
@@ -1918,15 +2095,72 @@
         if (!logo || (effectId !== 'calore' && effectId !== 'valore-immobiliare')) return true;
         const { x, y, rot = 0 } = item;
         const radius = item.size * HALFTONE_RADIUS_RATIO;
+        const diamondExtent = 0.44 + (item.motifStroke ?? 0) / Math.SQRT2;
         const hw = effectId === 'calore' ? radius
-          : Math.abs(Math.cos(rot)) * item.w * .51 + Math.abs(Math.sin(rot)) * item.h * .48;
+          : (Math.abs(Math.cos(rot)) * item.w + Math.abs(Math.sin(rot)) * item.h) * diamondExtent;
         const hh = effectId === 'calore' ? radius
-          : Math.abs(Math.sin(rot)) * item.w * .51 + Math.abs(Math.cos(rot)) * item.h * .48;
+          : (Math.abs(Math.sin(rot)) * item.w + Math.abs(Math.cos(rot)) * item.h) * diamondExtent;
         return !intersects({ left: x - hw, right: x + hw, top: y - hh, bottom: y + hh },
           { left: logo.x, right: logo.x + logo.width, top: logo.y, bottom: logo.y + logo.height });
       }
 
-      function renderCanvas(progress, targetCanvas = canvas, pixelSize, background = state.background) {
+      function drawAcousticHatch(ctx, line, progress) {
+        if (progress === 0) return;
+        const { start, end, seam, gap } = line.acoustic;
+        const coordinates = [
+          { t: 0, level: start }, { t: 0.5, level: 1 - line.order }, { t: 1, level: end }
+        ];
+        const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
+        const length = Math.hypot(dx, dy);
+        const nx = -dy / length, ny = dx / length;
+        for (const point of coordinates) {
+          const reach = 0.73 * (1 - point.level);
+          const zone = smoothMotion((progress - reach) / 0.26);
+          point.halfWidth = gap * (0.055 + point.level * 0.63) * zone / 2;
+          point.alpha = smoothMotion(zone / 0.5);
+          const along = (point.t * (length + 2 * seam) - seam) / length;
+          point.x = line.x1 + dx * along;
+          point.y = line.y1 + dy * along;
+        }
+        if (coordinates.every(point => point.alpha <= 0.001)) return;
+
+        const [first, , last] = coordinates;
+        const gradient = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+        ctx.beginPath();
+        ctx.moveTo(first.x + nx * first.halfWidth, first.y + ny * first.halfWidth);
+        for (const point of coordinates) {
+          const alpha = Math.round(point.alpha * 255).toString(16).padStart(2, '0');
+          gradient.addColorStop(point.t, line.color + alpha);
+          ctx.lineTo(point.x + nx * point.halfWidth, point.y + ny * point.halfWidth);
+        }
+        for (let i = coordinates.length - 1; i >= 0; i--) {
+          const { x, y, halfWidth } = coordinates[i];
+          ctx.lineTo(x - nx * halfWidth, y - ny * halfWidth);
+        }
+        ctx.closePath();
+        ctx.save();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function getConnectorPaint(ctx, line, anim, time) {
+        if (state.anim.style !== 'simulator' || !line.motionSpan) {
+          return motionColor(line.color, anim);
+        }
+        const gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
+        const [start, end] = line.motionSpan;
+        const samples = Math.max(2, Math.ceil(Math.abs(end - start) * 24));
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const light = pylonImpulse(start + (end - start) * t, time);
+          gradient.addColorStop(t, motionColor(line.color, { light, dark: anim.dark }));
+        }
+        return gradient;
+      }
+
+      function renderCanvas(progress, targetCanvas = canvas, pixelSize, background = state.background,
+        time = state.anim.motionTime) {
         const { width: W, height: H } = FORMATS[state.format];
         const [pixelWidth, pixelHeight] = pixelSize ?? [W, H];
         if (targetCanvas.width !== pixelWidth || targetCanvas.height !== pixelHeight) {
@@ -1947,20 +2181,26 @@
         const artwork = getTypographyArtwork(W, H);
         // Draw all active layers
         state.layers.forEach((layer, effectId) => {
+          const effect = state.effects.find(entry => entry.id === effectId);
           // 1. Connector lines (e.g. Tralicci vectors)
           for (let i = 0; i < layer.lines.length; i++) {
             const ln = layer.lines[i];
+            if (state.anim.style === 'simulator' && ln.acoustic) {
+              drawAcousticHatch(ctx, ln, progress);
+              continue;
+            }
             const mid = {
               x: (ln.x1 + ln.x2) / 2, y: (ln.y1 + ln.y2) / 2,
               order: ln.order, glitchDelay: ln.glitchDelay
             };
-            const anim = computeItemAnim(mid, progress, W, H);
+            const anim = computeItemAnim(mid, progress, W, H, effect, time);
             if (anim.alpha <= 0.01) continue;
 
             ctx.save();
             ctx.globalAlpha = anim.alpha * (ln.opacity ?? 0.85);
-            ctx.strokeStyle = ln.color;
-            ctx.lineWidth = ln.strokeWidth;
+            ctx.strokeStyle = getConnectorPaint(ctx, ln, anim, time);
+            ctx.lineWidth = ln.strokeWidth * (anim.strokeScale ?? 1);
+            if (effectId === 'tralicci') ctx.setLineDash(getPylonDash(ln));
             ctx.beginPath();
             ctx.moveTo(ln.x1, ln.y1);
             const ex = ln.x1 + (ln.x2 - ln.x1) * Math.min(1, anim.scale);
@@ -1978,7 +2218,7 @@
               continue;
             }
             if (!fitsOutsideLogo(effectId, item, artwork.logo)) continue;
-            const anim = computeItemAnim(item, progress, W, H);
+            const anim = computeItemAnim(item, progress, W, H, effect, time);
             drawShapeCanvas(ctx, item, anim);
           }
         });
@@ -2003,6 +2243,11 @@
         const pauseDur = 0.45 / speed;
 
         let needsRender = false;
+        const simulatorMotion = state.anim.style === 'simulator';
+        if (simulatorMotion && state.anim.mode !== 'static'
+          && (state.anim.mode !== 'loop' || state.anim.phase !== 'pause')) {
+          state.anim.motionTime += dt * speed;
+        }
 
         if (state.anim.mode === 'in') {
           state.anim.progress = Math.min(1, state.anim.progress + dt / inDur);
@@ -2029,6 +2274,7 @@
             }
           } else if (state.anim.phase === 'hold') {
             state.anim.phaseTimer += dt;
+            needsRender = simulatorMotion;
             if (state.anim.phaseTimer >= holdDur) {
               state.anim.phase = 'out';
               updateAnimStatusUI('USCITA');
@@ -2099,7 +2345,8 @@
 
           // Connector lines
           for (const ln of layer.lines) {
-            parts.push(`    <line x1="${r(ln.x1)}" y1="${r(ln.y1)}" x2="${r(ln.x2)}" y2="${r(ln.y2)}" stroke="${ln.color}" stroke-width="${r(ln.strokeWidth)}" stroke-opacity="${ln.opacity ?? 0.85}"/>`);
+            const dash = effectId === 'tralicci' ? ` stroke-dasharray="${getPylonDash(ln).map(r).join(' ')}"` : '';
+            parts.push(`    <line x1="${r(ln.x1)}" y1="${r(ln.y1)}" x2="${r(ln.x2)}" y2="${r(ln.y2)}" stroke="${ln.color}" stroke-width="${r(ln.strokeWidth)}" stroke-opacity="${ln.opacity ?? 0.85}"${dash}/>`);
           }
 
           // Micro-geometries
@@ -2122,10 +2369,12 @@
             if (motif) {
               const scaled = `${transform} scale(${r(item.w)},${r(item.h)})`;
               for (const stroke of motif) {
-                const paint = item.shape === 'house-outline'
-                  ? `fill="none" stroke="${item.color}" stroke-width="0.12"`
+                const strokeWidth = getMotifStrokeWidth(item, stroke);
+                const paint = strokeWidth
+                  ? `fill="none" stroke="${item.color}" stroke-width="${strokeWidth}"`
                   : `fill="${stroke.fill || item.color}"`;
-                parts.push(`    <path transform="${scaled}" d="${stroke.d}" ${paint}/>`);
+                const opacity = item.opacity === undefined ? '' : ` opacity="${item.opacity.toFixed(4)}"`;
+                parts.push(`    <path transform="${scaled}" d="${stroke.d}" ${paint}${opacity}/>`);
               }
               continue;
             }
@@ -2146,12 +2395,15 @@
               case 'cross-dot': {
                 const arm = s * 0.46;
                 const [left, right, top, bottom] = item.crossArms || [arm, arm, arm, arm];
-                const sw = r(Math.max(1.4, s * 0.32));
+                const sw = r(getSoilStrokeWidth(s));
                 parts.push(`    <path${tf} d="M${r(-left)},0 H${r(right)} M0,${r(-top)} V${r(bottom)}" stroke="${item.color}" stroke-width="${sw}" fill="none"/>`);
                 break;
               }
               case 'job-circle':
-                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s * 0.398)}" fill="#FFFFFF" stroke="${item.color}" stroke-width="${r(s * 0.204)}"/>`);
+                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s * JOB_RADIUS_RATIO)}" fill="#FFFFFF" stroke="${item.color}" stroke-width="${r(s * JOB_STROKE_RATIO)}"/>`);
+                break;
+              case 'flora-dot':
+                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s * FLORA_RADIUS_RATIO)}" fill="${item.color}"/>`);
                 break;
               case 'hollow-circle': {
                 const sw = r(Math.max(1.6, s * 0.22));
@@ -2324,7 +2576,7 @@
           const { width, height } = FORMATS[state.format];
           for (let index = 0; index <= inFrames + holdFrames + outFrames; index++) {
             const progress = Math.min(1, index / inFrames, 1 - (index - inFrames - holdFrames) / outFrames);
-            renderCanvas(progress, output, [width, height], 'transparent');
+            renderCanvas(progress, output, [width, height], 'transparent', index * speed / fps);
             frames.push(await encodeCanvasPng(output));
           }
           downloadBlob(createAlphaMovie(frames, width, height, fps), 'the-clouded-issue-motion-alpha.mov');
@@ -2378,6 +2630,7 @@
             }
           };
 
+          state.anim.motionTime = 0;
           renderCanvas(0);
           recorder.start();
           mediaRecorder = recorder;
@@ -2475,7 +2728,9 @@
             const color = eff.color;
             const intensityHint = eff.maxDots
               ? 'Numero di pallini'
-              : eff.id === 'tralicci' ? 'Numero di ramificazioni' : 'Ampiezza e dispersione sul foglio';
+              : eff.id === 'tralicci' ? 'Numero di ramificazioni'
+                : eff.id === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
+                : 'Ampiezza e dispersione sul foglio';
             let optionsControl = '';
             const selectClasses = 'flex-1 bg-[#F8F8F6] border border-[#D6D6D2] rounded px-1.5 py-1 text-[10px] font-mono-tech text-[#161616] focus:outline-none focus:border-[#161616]';
 
@@ -2955,6 +3210,7 @@
         // Motion Playback Controls
         document.getElementById('btnAnimIn').addEventListener('click', () => {
           state.anim.mode = 'in';
+          state.anim.motionTime = 0;
           state.anim.progress = 0;
           updateAnimStatusUI('INGRESSO');
           renderCanvas(0);
@@ -2973,6 +3229,7 @@
             updateAnimStatusUI('PAUSA');
           } else {
             state.anim.mode = 'loop';
+            state.anim.motionTime = 0;
             state.anim.phase = 'in';
             state.anim.progress = 0;
             updateAnimStatusUI('INGRESSO');
@@ -2981,6 +3238,8 @@
 
         document.getElementById('animStyleSelect').addEventListener('change', (e) => {
           state.anim.style = e.target.value;
+          state.anim.motionTime = 0;
+          renderCanvas(state.anim.progress);
           if (state.anim.mode === 'static') {
             state.anim.mode = 'in';
             state.anim.progress = 0;

@@ -20,39 +20,16 @@
   <!-- ========================================================================
        HEADER TOP BAR
        ======================================================================== -->
-  <header class="h-14 bg-[#F1F1EF] border-b border-[#D6D6D2] px-4 flex items-center justify-between gap-3 shrink-0 z-30">
-    <div class="flex items-center gap-3 min-w-0">
-      <div class="w-7 h-7 rounded bg-[#161616] text-[#F1F1EF] flex items-center justify-center shrink-0">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <rect x="2" y="2" width="5" height="5" fill="#FF5D38"/>
-          <circle cx="11.5" cy="4.5" r="2.5" stroke="#F1F1EF" stroke-width="1.4"/>
-          <path d="M2 13L5 9L8 13H2Z" fill="#E3FF1A"/>
-          <path d="M10 11.5H14M12 9.5V13.5" stroke="#FFA6EA" stroke-width="1.4"/>
-        </svg>
-      </div>
-      <div class="truncate">
-        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none text-[#161616] truncate">
-          The Clouded Issue <span class="font-normal text-[#666662]">— Generative Identity Studio</span>
-        </h1>
-        <p class="font-mono-tech text-[10px] uppercase tracking-wider text-[#666662] mt-0.5 hidden sm:block">
-          Sistema Parametrico Micro-Geometrie /// Edizione 0 — Lacchiarella
-        </p>
-      </div>
-    </div>
-
-    <a href="testo.html" class="shrink-0 px-2 py-1.5 border border-[#161616] rounded text-xs font-mono-tech uppercase hover:bg-[#161616] hover:text-white">Testo</a>
-
-    <!-- Quick Actions -->
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="btnRandomizeTop" class="px-3 py-1.5 bg-[#161616] hover:bg-[#FF5D38] text-white text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Rigenera le posizioni di effetti e testi">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        <span>Rigenera</span>
-      </button>
-      <button id="btnMixTop" class="px-3 py-1.5 bg-white hover:bg-[#161616] hover:text-white text-[#161616] border border-[#161616] text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Seleziona casualmente 3-5 effetti e genera una nuova composizione">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-        <span>Mix Effetti</span>
-      </button>
-    </div>
+  <header class="studio-header">
+    <a class="studio-brand" href="index.html">
+      <img src="Assets/logo.svg" width="3229" height="1915" alt="The Clouded Issue">
+      <span>Generative Identity</span>
+    </a>
+    <nav class="studio-nav" aria-label="Pagine dello studio">
+      <a href="index.html" aria-current="page">Parametri</a>
+      <a href="testo.html">Testo</a>
+      <a href="video.html">Video</a>
+    </nav>
   </header>
 
   <!-- Mobile Navigation Tabs (Visible only on screens < lg) -->
@@ -68,12 +45,12 @@
   <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
 
     <!-- ======================================================================
-         LEFT PANEL: 12 MICRO-GEOMETRIES (4 CATEGORIES)
+         LEFT PANEL: 11 EFFECTS (4 CATEGORIES)
          ====================================================================== -->
     <aside id="panelEffects" class="hidden lg:flex flex-col w-full lg:w-[330px] xl:w-[350px] bg-[#F8F8F6] border-r border-[#D6D6D2] shrink-0 min-h-0">
       <div class="px-4 py-3 border-b border-[#D6D6D2] flex items-center justify-between bg-[#F1F1EF] shrink-0">
         <div>
-          <h2 class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#161616]">Parametri & Micro-Geometrie</h2>
+          <h2 class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#161616]">Parametri e microgeometrie</h2>
           <p id="activeCountLabel" class="font-mono-tech text-[10px] text-[#666662]">6 / 11 effetti attivi</p>
         </div>
         <div class="flex items-center gap-1">
@@ -92,6 +69,7 @@
          CENTER PANEL: SHEET ("FOGLIO") STAGE + MOTION TIMELINE
          ====================================================================== -->
     <main id="panelCanvas" class="flex-1 flex flex-col min-w-0 min-h-0">
+      <h1 class="sr-only">Parametri</h1>
       <!-- Top Info Strip inside Canvas Stage -->
       <div class="px-4 py-2 bg-[#F1F1EF] border-b border-[#D6D6D2] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tech text-[#666662] shrink-0">
         <div class="flex items-center gap-3">
@@ -99,7 +77,15 @@
           <span class="hidden sm:inline text-[#D6D6D2]">|</span>
           <span id="particleCountBadge">0 geometrie</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnRandomizeTop" class="px-3 py-1.5 bg-[#161616] hover:bg-[#FF5D38] text-white text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Riposiziona la composizione e i testi">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Rigenera</span>
+          </button>
+          <button id="btnMixTop" class="px-3 py-1.5 bg-white hover:bg-[#161616] hover:text-white text-[#161616] border border-[#161616] text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Seleziona casualmente 3-5 effetti e genera una nuova composizione">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span>Mix Effetti</span>
+          </button>
           <button type="button" id="moveToggle" aria-pressed="false" aria-controls="moveControls" class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] aria-pressed:bg-[#161616] aria-pressed:text-white cursor-pointer">Sposta parametri</button>
           <span id="moveHint" class="text-[10px] text-[#666662] hidden sm:inline"></span>
           <span id="recordingBadge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded bg-[#FF5D38] text-white font-semibold text-[10px]">
@@ -152,9 +138,10 @@
             <div class="flex items-center gap-1.5">
               <label for="animStyleSelect" class="font-mono-tech text-[10px] uppercase text-[#666662]">Stile:</label>
               <select id="animStyleSelect" class="bg-white border border-[#D6D6D2] rounded px-2 py-1 text-[11px] font-mono-tech text-[#161616] focus:outline-none focus:border-[#161616]">
+                <option value="simulator" selected>Simulatore / Plotter</option>
                 <option value="param-logic">Logica Parametro</option>
                 <option value="pop-scale">Pop / Scala</option>
-                <option value="plotter-glitch" selected>Plotter / Glitch</option>
+                <option value="plotter-glitch">Plotter / Glitch</option>
                 <option value="wave">Onda Direzionale</option>
               </select>
             </div>

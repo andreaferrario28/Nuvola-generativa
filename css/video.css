@@ -1,23 +1,21 @@
-.video-header, .video-toolbar, .video-actions, .video-header nav {
+.video-toolbar, .video-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .65rem;
 }
 
-.video-header, .video-toolbar {
+.video-toolbar {
   justify-content: space-between;
   padding: .85rem 1.25rem;
   border-bottom: 1px solid var(--border);
 }
 
-.video-header a, .video-toolbar, .video-settings label, .video-settings legend, #video-status {
+.video-toolbar, .video-settings label, .video-settings legend, #video-status {
   font: .75rem var(--font-mono);
 }
 
-.video-header a { color: inherit; }
-.video-header nav { gap: 1rem; }
-.video-workspace { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); min-height: calc(100vh - 50px); }
+.video-workspace { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); flex: 1; }
 .video-settings { padding: 1.25rem; background: var(--bg-panel); border-right: 1px solid var(--border); }
 .video-settings h1 { margin: 0 0 1.25rem; font-size: 1.8rem; }
 .video-settings > label { display: flex; align-items: baseline; gap: .35rem; margin: 1.15rem 0 .45rem; }

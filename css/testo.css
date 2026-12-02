@@ -11,7 +11,7 @@
   font-display: swap;
 }
 
-.text-header, .text-toolbar {
+.text-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -21,16 +21,14 @@
   border-bottom: 1px solid var(--border);
 }
 
-.text-header a, .text-toolbar, .text-controls label, .text-controls legend, #status {
+.text-toolbar, .text-controls label, .text-controls legend, #status {
   font: .75rem var(--font-mono);
 }
-
-.text-header a { color: inherit; }
 
 .text-workspace {
   display: grid;
   grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
-  min-height: calc(100vh - 49px);
+  flex: 1;
 }
 
 .text-controls {
