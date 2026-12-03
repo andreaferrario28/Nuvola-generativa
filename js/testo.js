@@ -75,7 +75,22 @@
   const backgroundColor = $('background-color');
   const fontSize = $('font-size');
   const lineBreaks = $('line-breaks');
-  const settings = [comment, mode, plateColor, textColor, $('format'), $('speed'), background, backgroundColor, fontSize, lineBreaks];
+  const format = $('format');
+  const customWidth = $('text-custom-width');
+  const customHeight = $('text-custom-height');
+  let customFormat = { width: 1200, height: 1200 };
+  const gridInputs = {
+    visible: $('text-grid-visible'), columns: $('text-grid-columns'), rows: $('text-grid-rows'),
+    gap: $('text-grid-gap'), margin: $('text-grid-margin')
+  };
+  const placement = $('text-placement');
+  const column = $('text-column'), row = $('text-row');
+  const colSpan = $('text-col-span'), rowSpan = $('text-row-span'), vertical = $('text-vertical');
+  const layoutInputs = [format, customWidth, customHeight, ...Object.values(gridInputs),
+    placement, column, row, colSpan, rowSpan, vertical];
+  const settings = [comment, mode, plateColor, textColor, $('speed'), background, backgroundColor, fontSize, lineBreaks, ...layoutInputs];
+  plateColor.value = STUDIO_TEXT_COLORS.plate;
+  backgroundColor.value = STUDIO_TEXT_COLORS.customBackground;
   const split = $('split');
   const markWords = $('markWords');
   const markedWordsList = $('markedWords');
@@ -267,16 +282,63 @@
     return [...lines, line];
   }
 
+  function readTextGrid() {
+    return {
+      visible: gridInputs.visible.checked,
+      columns: readStudioNumber(gridInputs.columns, 5),
+      rows: readStudioNumber(gridInputs.rows, 5),
+      gap: readStudioNumber(gridInputs.gap, 1.25),
+      margin: readStudioNumber(gridInputs.margin, 3)
+    };
+  }
+
+  function textGridArea(width, height, grid) {
+    const { inset, gutter, cellWidth, cellHeight } = getStudioGridMetrics(width, height, grid);
+    column.max = grid.columns;
+    row.max = grid.rows;
+    const c = readStudioNumber(column, 1), r = readStudioNumber(row, 1);
+    column.value = c;
+    row.value = r;
+    colSpan.max = grid.columns - c + 1;
+    rowSpan.max = grid.rows - r + 1;
+    const spanX = readStudioNumber(colSpan, Number(colSpan.max));
+    const spanY = readStudioNumber(rowSpan, Number(rowSpan.max));
+    colSpan.value = spanX;
+    rowSpan.value = spanY;
+    return {
+      x: inset + (c - 1) * (cellWidth + gutter),
+      y: inset + (r - 1) * (cellHeight + gutter),
+      width: spanX * cellWidth + (spanX - 1) * gutter,
+      height: spanY * cellHeight + (spanY - 1) * gutter
+    };
+  }
+
   function buildLayout() {
-    const [width, height] = $('format').value.split('x').map(Number);
+    const personal = format.value === 'custom';
+    $('text-custom-format').hidden = !personal;
+    let width, height;
+    if (personal) {
+      customFormat = readStudioSize(customWidth, customHeight, customFormat);
+      ({ width, height } = customFormat);
+      customWidth.value = width;
+      customHeight.value = height;
+    } else {
+      [width, height] = format.value.split('x').map(Number);
+    }
     canvas.width = width;
     canvas.height = height;
     $('screen').style.setProperty('--ratio', width / height);
+    $('text-frame').classList.toggle('checkerboard-bg', background.value === 'transparent');
     dimensions.textContent = `${width} × ${height} px · Eiffel Medium`;
+    const grid = readTextGrid();
+    renderStudioGrid($('text-grid'), width, height, grid);
+    const onGrid = placement.value === 'grid';
+    $('text-grid-placement').hidden = !onGrid;
+    const area = onGrid ? textGridArea(width, height, grid) : null;
 
     const text = comment.value;
     const glyphs = Array.from(segmenter.segment(text));
-    const margin = Math.round(width * .1);
+    const margin = area ? area.x : Math.round(width * .1);
     const manualBreaks = lineBreaks.value === 'manual';
     const usePlate = mode.value === 'lower-third';
     const lastVisibleCount = glyphs.findLastIndex(glyph => /\S/u.test(glyph.segment)) + 1;
@@ -290,14 +352,17 @@
       const cursorWidth = (cursorRight - cursorLeft) * cursorScale;
       const pad = usePlate ? size * .24 : 0;
       const step = usePlate ? size * .62 : 0;
-      const usableWidth = width - 2 * margin - size * .12 - cursorWidth - 2 * pad - step;
+      const usableWidth = (area?.width ?? width - 2 * margin) - size * .12 - cursorWidth - 2 * pad - step;
       const lines = wrap(glyphs, manualBreaks ? Infinity : Math.max(0, usableWidth));
       if (usePlate) {
         while (lines.length > 1 && lines.at(-1).start >= lastVisibleCount) lines.pop();
       }
       const lineHeight = size * (usePlate ? 1.26 : 1.16);
-      const top = usePlate ? height * .88 - lines.length * lineHeight : (height - lines.length * lineHeight) / 2;
-      const overflow = lines.length * lineHeight > height * (usePlate ? .66 : .78) ||
+      const blockHeight = lines.length * lineHeight;
+      const alignment = { top: 0, middle: .5, bottom: 1 }[vertical.value] ?? 0;
+      const top = area ? area.y + Math.max(0, area.height - blockHeight) * alignment
+        : usePlate ? height * .88 - blockHeight : (height - blockHeight) / 2;
+      const overflow = blockHeight > (area?.height ?? height * (usePlate ? .66 : .78)) ||
         lines.some(line => ctx.measureText(line.text.trimEnd()).width > usableWidth);
       return { lines, size, cursorAscent, cursorScale, overflow, top, lineHeight, pad, step, usePlate };
     }
@@ -457,10 +522,10 @@
   }
 
   function render(count, visible = cursorIndices, glitchElapsed, words = [], transparent = false, neutralIds = neutralEffectIds, erasing = false) {
-    if (transparent) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    } else {
-      ctx.fillStyle = background.value === 'custom' ? backgroundColor.value : STUDIO_BACKGROUNDS[background.value].hex;
+    const fill = background.value === 'custom' ? backgroundColor.value : STUDIO_BACKGROUNDS[background.value].hex;
+    if (transparent || !fill) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    else {
+      ctx.fillStyle = fill;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     if (!layout || !runs.length) return;
@@ -525,6 +590,7 @@
   function setControls() {
     const loadingGlitchFont = [...markedWords.values()].some(word => word.pendingStyle);
     for (const control of playbackControls) control.disabled = !ready || recording || loadingGlitchFont || !layout || !runs.length;
+    $('download-mp4').disabled ||= background.value === 'transparent';
     split.disabled = !ready || recording || !runs.length;
     markWords.disabled = !ready || recording;
     resetTextColor.disabled = recording || !customTextColor;
@@ -620,7 +686,7 @@
   }
 
   function exportName() {
-    return 'clouded-issue-' + (layout.usePlate ? 'sottopancia-' : 'commento-') + $('format').value;
+    return 'clouded-issue-' + (layout.usePlate ? 'sottopancia-' : 'commento-') + `${canvas.width}x${canvas.height}`;
   }
 
   function exportVideo(format) {
@@ -764,7 +830,7 @@
       syncTextColor();
       play();
     });
-    $('format').addEventListener('change', refresh);
+    for (const control of layoutInputs) control.addEventListener('change', refresh);
     fontSize.addEventListener('change', () => {
       if (Number.isFinite(fontSize.valueAsNumber)) {
         fontSize.value = Math.max(1, Math.round(fontSize.valueAsNumber));

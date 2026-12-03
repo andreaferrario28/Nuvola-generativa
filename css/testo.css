@@ -85,11 +85,30 @@
   background: #e1e1dc;
 }
 
-.text-screen canvas {
-  display: block;
+.text-frame {
+  position: relative;
   width: min(100%, calc(70vh * var(--ratio, 1.7778)));
-  height: auto;
   box-shadow: 0 4px 24px #16161625;
+}
+
+.text-frame canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.text-controls .text-sheet-settings {
+  display: grid;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+}
+.text-sheet-settings .text-fields { margin: 0; }
+.text-sheet-settings .color-field { margin: 0; }
+.text-sheet-settings [hidden] { display: none; }
+.text-grid-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
 }
 
 #status { margin: .8rem 1.25rem; color: var(--muted); }
@@ -103,8 +122,6 @@
 #split { width: auto; margin-top: .85rem; font: .75rem var(--font-mono); cursor: pointer; }
 #split:disabled { opacity: .45; cursor: default; }
 .text-hint { margin: .4rem 0 0; color: var(--muted); font-size: .8rem; }
-
-.text-background { display: block; margin-bottom: 1.25rem; }
 
 .text-controls .word-settings { margin-top: 1rem; }
 .word-settings button { width: auto; font: .75rem var(--font-mono); cursor: pointer; }

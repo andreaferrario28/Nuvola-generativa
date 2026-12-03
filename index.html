@@ -36,7 +36,7 @@
   <!-- Mobile Navigation Tabs (Visible only on screens < lg) -->
   <div class="lg:hidden flex border-b border-[#D6D6D2] bg-[#F8F8F6] shrink-0 font-mono-tech text-xs">
     <button data-mobile-tab="canvas" class="mobile-tab-btn flex-1 py-2.5 text-center font-semibold border-b-2 border-[#FF5D38] text-[#161616]">Foglio</button>
-    <button data-mobile-tab="effects" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">12 Effetti</button>
+    <button data-mobile-tab="effects" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">11 Effetti</button>
     <button data-mobile-tab="settings" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">Layout & Export</button>
   </div>
 
@@ -46,13 +46,13 @@
   <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
 
     <!-- ======================================================================
-         LEFT PANEL: 12 EFFECTS (4 CATEGORIES)
+         LEFT PANEL: 11 EFFECTS (4 CATEGORIES)
          ====================================================================== -->
     <aside id="panelEffects" class="hidden lg:flex flex-col w-full lg:w-[330px] xl:w-[350px] bg-[#F8F8F6] border-r border-[#D6D6D2] shrink-0 min-h-0">
       <div class="px-4 py-3 border-b border-[#D6D6D2] flex items-center justify-between bg-[#F1F1EF] shrink-0">
         <div>
           <h2 class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#161616]">Parametri e microgeometrie</h2>
-          <p id="activeCountLabel" class="font-mono-tech text-[10px] text-[#666662]">6 / 12 effetti attivi</p>
+          <p id="activeCountLabel" class="font-mono-tech text-[10px] text-[#666662]">5 / 11 effetti attivi</p>
         </div>
         <div class="flex items-center gap-1">
           <button id="btnAllOff" class="px-2 py-1 text-[10px] font-mono-tech uppercase border border-[#D6D6D2] bg-white hover:border-[#161616] rounded cursor-pointer">Reset</button>
@@ -206,22 +206,28 @@
               <div class="font-mono-tech text-[10px] text-[#666662]">16:9 • 1920×1080</div>
             </button>
           </div>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <label class="layout-field">Larghezza (px) <input id="customWidth" type="number" min="64" max="4096" step="1" value="1200"></label>
+            <label class="layout-field">Altezza (px) <input id="customHeight" type="number" min="64" max="4096" step="1" value="1200"></label>
+          </div>
+          <button type="button" id="customFormat" aria-pressed="false" class="layout-button mt-2 aria-pressed:bg-[#161616] aria-pressed:text-white">Applica formato personalizzato</button>
+
         </section>
 
         <!-- 2. Sfondo Foglio -->
         <section class="pt-4 border-t border-[#D6D6D2]">
           <label class="block font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[#666662] mb-2">Sfondo Foglio</label>
           <div class="grid grid-cols-4 gap-1.5" id="bgPresetGrid">
-            <button data-bg="paper" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#161616] bg-white cursor-pointer" title="Carta Tecnica #EDEEE9">
-              <span class="w-full h-5 rounded-sm border border-[#D6D6D2] bg-[#EDEEE9]"></span>
+            <button data-bg="paper" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#161616] bg-white cursor-pointer" title="Carta tecnica">
+              <span class="w-full h-5 rounded-sm border border-[#D6D6D2]"></span>
               <span class="font-mono-tech text-[9px] uppercase">Carta</span>
             </button>
-            <button data-bg="white" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#D6D6D2] bg-white hover:border-[#161616] cursor-pointer" title="Bianco Puro #FFFFFF">
-              <span class="w-full h-5 rounded-sm border border-[#D6D6D2] bg-[#FFFFFF]"></span>
+            <button data-bg="white" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#D6D6D2] bg-white hover:border-[#161616] cursor-pointer" title="Bianco">
+              <span class="w-full h-5 rounded-sm border border-[#D6D6D2]"></span>
               <span class="font-mono-tech text-[9px] uppercase">Bianco</span>
             </button>
-            <button data-bg="dark" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#D6D6D2] bg-white hover:border-[#161616] cursor-pointer" title="Mappa Scura #555555">
-              <span class="w-full h-5 rounded-sm border border-[#161616] bg-[#555555]"></span>
+            <button data-bg="dark" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#D6D6D2] bg-white hover:border-[#161616] cursor-pointer" title="Scuro">
+              <span class="w-full h-5 rounded-sm border border-[#161616]"></span>
               <span class="font-mono-tech text-[9px] uppercase">Scura</span>
             </button>
             <button data-bg="transparent" class="bg-btn flex flex-col items-center gap-1 p-1.5 rounded border border-[#D6D6D2] bg-white hover:border-[#161616] cursor-pointer" title="Sfondo Trasparente">
@@ -307,6 +313,7 @@
        ======================================================================== -->
   <script src="js/logo.js"></script>
   <script src="js/studio-settings.js"></script>
+  <script src="js/field-outlines.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -33,7 +33,7 @@
           id: 'valore-immobiliare',
           name: 'Valore immobiliare',
           category: 'economia',
-          color: '#739CD1',
+          color: STUDIO_EFFECT_COLORS.property[1],
           shape: 'property-diamond',
           defaultLogic: 'property-grid',
           fixedLogic: true,
@@ -45,21 +45,21 @@
           id: 'posti-di-lavoro',
           name: 'Posti di lavoro',
           category: 'economia',
-          color: '#00A6FF',
+          color: STUDIO_EFFECT_COLORS.jobs,
           shape: 'job-circle',
           defaultLogic: 'cluster-scatter',
           fixedLogic: true,
           maxDots: 81,
           active: false,
           intensity: 55,
-          iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="#00A6FF" stroke-width="2.6"/>'
+          iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="currentColor" stroke-width="2.6"/>'
         },
 
         {
           id: 'comunita',
           name: 'Movimento della comunità',
           category: 'economia',
-          color: '#006CA6',
+          color: STUDIO_EFFECT_COLORS.community,
           shape: 'community-dot',
           defaultLogic: 'community-scatter',
           fixedLogic: true,
@@ -73,10 +73,10 @@
           id: 'consumo-suolo',
           name: 'Consumo di suolo',
           category: 'ambiente',
-          shape: 'cross-dot',
-          defaultLogic: 'tessellation',
+          shape: 'field-grid',
+          defaultLogic: 'field-parcels',
           fixedLogic: true,
-          color: '#369E52',
+          color: STUDIO_EFFECT_COLORS.soil,
           brownfield: 0,
           active: false,
           intensity: 60,
@@ -86,7 +86,7 @@
           id: 'flora-fauna',
           name: 'Flora e fauna',
           category: 'ambiente',
-          color: '#138A52',
+          color: STUDIO_EFFECT_COLORS.flora,
           shape: 'flora-dot',
           defaultLogic: 'flora-scatter',
           maxDots: 155,
@@ -98,14 +98,13 @@
           id: 'falda',
           name: 'Falda',
           category: 'ambiente',
-          color: '#1AC2CC',
+          color: STUDIO_EFFECT_COLORS.water,
           contamination: 50,
           shape: 'aquifer-ribbon',
           defaultLogic: 'water-traces',
           fixedLogic: true,
           active: false,
-          intensity: 60,
-          iconSvg: '<rect x="1" y="4.5" width="12" height="2" fill="#1AC2CC"/><rect x="3" y="8" width="12" height="2" fill="#7A400F"/>'
+          iconSvg: '<rect x="1" y="4.5" width="12" height="2" fill="currentColor"/><rect x="3" y="8" width="12" height="2" fill="' + STUDIO_EFFECT_COLORS.contaminatedWater + '"/>'
         },
 
         // ENERGIA E SERVIZI
@@ -113,7 +112,7 @@
           id: 'tralicci',
           name: 'Tralicci',
           category: 'energia',
-          color: '#FFD914',
+          color: STUDIO_EFFECT_COLORS.pylons,
           shape: 'pylon',
           defaultLogic: 'branching-pylons',
           fixedLogic: true,
@@ -122,9 +121,9 @@
         },
         {
           id: 'pressione-rete',
-          name: 'Pressione sulle case',
+          name: 'Case e bollette',
           category: 'energia',
-          color: '#FFD914',
+          color: STUDIO_EFFECT_COLORS.houses,
           shape: 'house-outline',
           defaultLogic: 'settlements',
           fixedLogic: true,
@@ -132,55 +131,42 @@
           intensity: 60,
           iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="none" stroke="currentColor" stroke-width="1.5"/>'
         },
-        {
-          id: 'bollette',
-          name: 'Bollette',
-          category: 'energia',
-          color: '#FFC708',
-          shape: 'house-fill',
-          defaultLogic: 'settlements',
-          fixedLogic: true,
-          active: true,
-          intensity: 60,
-          iconSvg: '<path d="M2 3h6v2h6v7h-4v2H2z" fill="currentColor"/>'
-        },
-
         // SALUTE E VIVIBILITÀ
         {
           id: 'emissioni',
           name: 'Emissioni',
           category: 'salute',
-          color: '#FF9EDF',
+          color: STUDIO_EFFECT_COLORS.emissions,
           shape: 'square',
           defaultLogic: 'emission-scatter',
           fixedLogic: true,
           active: true,
           intensity: 72,
-          iconSvg: '<rect x="2.5" y="2.5" width="11" height="11" fill="#FF9EDF"/>'
+          iconSvg: '<rect x="2.5" y="2.5" width="11" height="11" fill="currentColor"/>'
         },
         {
           id: 'calore',
           name: 'Calore',
           category: 'salute',
-          color: '#FF5A36',
+          color: STUDIO_EFFECT_COLORS.heat,
           shape: 'halftone',
           defaultLogic: 'heat-island',
           fixedLogic: true,
           mergeDots: false,
           active: true,
           intensity: 76,
-          iconSvg: '<circle cx="4.5" cy="4.5" r="2.5" fill="#FF5A36"/><circle cx="11.5" cy="4.5" r="2.5" fill="#FF5A36"/><circle cx="4.5" cy="11.5" r="2.5" fill="#FF5A36"/><circle cx="11.5" cy="11.5" r="2.5" fill="#FF5A36"/>'
+          iconSvg: '<circle cx="4.5" cy="4.5" r="2.5" fill="currentColor"/><circle cx="11.5" cy="4.5" r="2.5" fill="currentColor"/><circle cx="4.5" cy="11.5" r="2.5" fill="currentColor"/><circle cx="11.5" cy="11.5" r="2.5" fill="currentColor"/>'
         },
         {
           id: 'rumore',
           name: 'Rumore',
           category: 'salute',
-          color: '#982268',
+          color: STUDIO_EFFECT_COLORS.noise,
           defaultLogic: 'diagonal-bands',
           fixedLogic: true,
           active: false,
           intensity: 62,
-          iconSvg: '<path d="M1 8L11 2M2 12L14 5M5 14L15 8" stroke="#982268"/><path d="M4 11L10 7M8 13L15 8.8" stroke="#982268" stroke-width="2.4"/>'
+          iconSvg: '<path d="M1 8L11 2M2 12L14 5M5 14L15 8" stroke="currentColor"/><path d="M4 11L10 7M8 13L15 8.8" stroke="currentColor" stroke-width="2.4"/>'
         }
       ];
 
@@ -201,8 +187,8 @@
       // Moduli del simulatore, applicati alle posizioni generate dallo studio.
       const PYLON_MOTIF = [
         { d: [[-.17, -.17], [.17, .17], [-.17, .17], [.17, -.17]]
-          .map(([x, y]) => diamondPath(x, y, .33)).join(' '), fill: '#FFB300' },
-        { d: diamondPath(0, 0, .28), fill: '#D8F20C' }
+          .map(([x, y]) => diamondPath(x, y, .33)).join(' '), fill: STUDIO_EFFECT_COLORS.pylonArms },
+        { d: diamondPath(0, 0, .28), fill: STUDIO_EFFECT_COLORS.pylonCenter }
       ];
       const VECTOR_MOTIFS = {
         pylon: PYLON_MOTIF,
@@ -221,10 +207,6 @@
         return item.shape === 'house-outline' ? 0.12 : item.motifStroke ?? part.strokeWidth;
       }
 
-      function getSoilStrokeWidth(size) {
-        return Math.max(0.65, size * 0.14);
-      }
-
       function getPylonDash(line) {
         return [line.strokeWidth * .78, line.strokeWidth * .54];
       }
@@ -235,7 +217,8 @@
         square: { width: 1080, height: 1080, label: '1080 × 1080 px (1:1)' },
         post:   { width: 1080, height: 1350, label: '1080 × 1350 px (4:5)' },
         story:  { width: 720,  height: 1280, label: '720 × 1280 px (9:16)' },
-        banner: { width: 1920, height: 1080, label: '1920 × 1080 px (16:9)' }
+        banner: { width: 1920, height: 1080, label: '1920 × 1080 px (16:9)' },
+        custom: { width: 1200, height: 1200, label: '1200 × 1200 px' }
       };
 
       const TEXT_FONTS = {
@@ -259,7 +242,6 @@
       const JOB_STROKE_RATIO = 0.28;
       const JOB_RADIUS_RATIO = (1 - JOB_STROKE_RATIO) / 2;
       const FLORA_RADIUS_RATIO = 0.49;
-      const HOUSE_LAYER_ID = 'pressione-rete';
 
       /* ======================================================================
          2. APPLICATION STATE
@@ -269,6 +251,7 @@
         variation: Math.floor(Math.random() * 0x100000000),
         format: 'a4',
         background: 'paper',
+        aquiferContamination: EFFECTS_CONFIG.find(effect => effect.id === 'falda').contamination,
         categoryScales: Object.fromEntries(CATEGORIES.map(({ id }) => [id, 1])),
         grid: { visible: false, columns: 5, rows: 5, gap: 1.25, margin: 3 },
         typography: {
@@ -358,46 +341,6 @@
         return Math.max(min, Math.min(max, v));
       }
 
-      function createParcelMap(seed, intensity) {
-        const spacing = 0.33 - intensity * 0.079;
-        const sites = [];
-        for (let row = -6; row <= 6; row++) {
-          for (let col = -6; col <= 6; col++) {
-            sites.push({
-              x: (col + (hash2D(col, row, seed) - 0.5) * 0.94) * spacing * 1.14,
-              y: (row + (hash2D(col, row, seed + 11) - 0.5) * 0.94) * spacing,
-              weight: (hash2D(col, row, seed + 23) - 0.5) * spacing ** 2 * 0.52,
-              lane: spacing * (0.055 + hash2D(col, row, seed + 41) * 0.075)
-            });
-          }
-        }
-
-        return (u, v) => {
-          // Piega i confini senza spostare o deformare i moduli del retino.
-          const x = u + (fbm2D(u * 4.8 + 8, v * 4.4 + 5, seed + 83) - 0.5) * 0.22;
-          const y = v + (fbm2D(u * 4.6 + 3, v * 4.9 + 9, seed + 97) - 0.5) * 0.20;
-          let nearest = -1;
-          let minDistance = Infinity;
-          for (let i = 0; i < sites.length; i++) {
-            const site = sites[i];
-            const distance = (x - site.x) ** 2 + (y - site.y) ** 2 - site.weight;
-            if (distance < minDistance) {
-              nearest = i;
-              minDistance = distance;
-            }
-          }
-          const winner = sites[nearest];
-          for (let i = 0; i < sites.length; i++) {
-            if (i === nearest) continue;
-            const site = sites[i];
-            const difference = (x - site.x) ** 2 + (y - site.y) ** 2 - site.weight - minDistance;
-            const siteDistanceSquared = (winner.x - site.x) ** 2 + (winner.y - site.y) ** 2;
-            if (difference ** 2 < (winner.lane + site.lane) ** 2 * siteDistanceSquared) return null;
-          }
-          return nearest;
-        };
-      }
-
       function effectLevel(intensity) {
         return clamp(intensity / 200, 0, 1) * 3;
       }
@@ -407,61 +350,161 @@
         return stops[lower] + (stops[lower + 1] - stops[lower]) * (level - lower);
       }
 
-      function makePropertyGrid(effect, W, H, origin, step, extent, angle, seed) {
+      function settlementAreas(W, H, properties) {
+        const cellW = W * .30, cellH = H * .30, span = Math.min(W, H);
+        const seed = state.variation;
+        const swap = hash2D(0, 71, seed) > .5 ? 1 : 0;
+        const areas = [];
+        for (let index = 0; index < 9; index++) {
+          const col = index % 3, row = Math.floor(index / 3);
+          // Assegna ogni zona a un solo effetto, mantenendo lo stesso profilo per entrambe le famiglie.
+          if (((col + row + swap) % 2 === 1) !== properties) continue;
+          const angle = (hash2D(index, 4, seed) - .5) * 1.25;
+          areas.push({
+            x: W * .05 + cellW * (col + .5 + (hash2D(index, 1, seed) - .5) * .10),
+            y: H * .05 + cellH * (row + .5 + (hash2D(index, 2, seed) - .5) * .10),
+            hw: cellW * .40, hh: cellH * .40,
+            rx: Math.min(cellW * .31, span * .15) * (.8 + .25 * hash2D(index, 3, seed)),
+            ry: Math.min(cellH * .31, span * .15) * (.8 + .25 * hash2D(index, 5, seed)),
+            angle, cos: Math.cos(angle), sin: Math.sin(angle),
+            bend: (hash2D(index, 6, seed) - .5) * .84,
+            phase: hash2D(index, 7, seed) * Math.PI * 2,
+            rank: hash2D(index, 8, seed)
+          });
+        }
+        return areas.sort((a, b) => a.rank - b.rank);
+      }
+
+      function settlementDistance(area, x, y, padding) {
+        const dx = x - area.x, dy = y - area.y;
+        if (Math.abs(dx) + padding > area.hw || Math.abs(dy) + padding > area.hh) return Infinity;
+        const u = (dx * area.cos - dy * area.sin) / area.rx;
+        const v = (dx * area.sin + dy * area.cos) / area.ry;
+        const theta = Math.atan2(v, u);
+        const edge = .94 + Math.sin(theta * 3 + area.phase) * .24 + Math.cos(theta * 5 - area.phase) * .14;
+        return Math.hypot(u * .82, (v - area.bend * u * u) * 1.52) / edge;
+      }
+
+      function makePropertyGrid(effect, W, H, step) {
         const items = [];
         const level = effectLevel(effect.intensity);
         const radius = scenarioValue([0.13, 0.25, 0.50, 0.50], level);
         const opacity = scenarioValue([1, 0.90, 0.78, 0.66], level);
-        const channels = [[158, 115, 77, 51], [207, 156, 102, 61], [245, 209, 148, 87]];
-        const color = `rgb(${channels.map(channel => Math.round(scenarioValue(channel, level))).join(',')})`;
-        const parcelAt = createParcelMap(seed, effect.intensity / 100);
-        const cos = Math.cos(angle), sin = Math.sin(angle);
-        const cx = origin.x * W, cy = origin.y * H;
-        const span = extent * 1.25;
-        const minCol = Math.floor((cx - span) / step), maxCol = Math.ceil((cx + span) / step);
-        const minRow = Math.floor((cy - span) / step), maxRow = Math.ceil((cy + span) / step);
+        const palette = STUDIO_EFFECT_COLORS.property.map(hex => Number.parseInt(hex.slice(1), 16));
+        const color = `rgb(${[16, 8, 0].map(shift =>
+          Math.round(scenarioValue(palette.map(value => (value >> shift) & 255), level))).join(',')})`;
+        const areas = settlementAreas(W, H, true).slice(0, level < 1 ? 3 : 4);
 
         function addPass(offset, diamondRadius, passOpacity) {
-          const size = step * diamondRadius / 0.44;
-          for (let row = minRow; row <= maxRow; row++) {
-            for (let col = minCol; col <= maxCol; col++) {
-              const x = (col + offset) * step, y = row * step;
-              const u = (x - cx) / extent, v = (y - cy) / extent;
-              const distance = Math.hypot(u, v);
-              const edgeNoise = fbm2D(x / W * 4.5, y / H * 4.5, seed);
-              if (distance + (edgeNoise - 0.5) * 0.38 >= 1.085) continue;
-              if (parcelAt(u * cos - v * sin, (u * sin + v * cos) * 0.84) === null) continue;
-              items.push({ shape: effect.shape, x, y, size, w: size, h: size, color,
-                opacity: passOpacity, motifStroke: step * 0.045 / size, order: clamp(distance, 0, 1) });
+          const size = step * diamondRadius / .44;
+          const padding = step * (diamondRadius + .058);
+          for (const [index, area] of areas.entries()) {
+            const extent = Math.max(area.rx, area.ry) * 1.6;
+            for (let y = Math.ceil((area.y - extent) / step) * step; y <= area.y + extent; y += step) {
+              for (let col = Math.ceil((area.x - extent) / step); (col + offset) * step <= area.x + extent; col++) {
+                const x = (col + offset) * step;
+                const distance = settlementDistance(area, x, y, padding);
+                if (distance > 1) continue;
+                items.push({ shape: effect.shape, x, y, size, w: size, h: size, color,
+                  opacity: passOpacity, motifStroke: step * .058 / size, order: (index + distance) / areas.length });
+              }
             }
           }
         }
 
         addPass(0, radius, opacity);
-        if (level > 2) addPass(0.5, 0.5, opacity * (level - 2));
+        if (level > 2) addPass(.5, .5, opacity * (level - 2));
         return items;
       }
 
-      function makeCommunity(effect, W, H, anchor, unit, rng) {
+      function fieldCrosses(points, w, h, pitch) {
+        const cells = new Set();
+        for (let row = Math.ceil(-h / (2 * pitch)); row * pitch <= h / 2; row++) {
+          const y = row * pitch / h;
+          for (let col = Math.ceil(-w / (2 * pitch)); col * pitch <= w / 2; col++) {
+            const x = col * pitch / w;
+            let inside = false;
+            for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+              const [ax, ay] = points[j], [bx, by] = points[i];
+              if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+            }
+            if (inside) cells.add(`${col},${row}`);
+          }
+        }
+
+        // I crocini adiacenti si toccano. Sul perimetro i bracci restano interi e separati.
+        const round = value => Number(value.toFixed(3));
+        const arm = (col, row) => pitch * (cells.has(`${col},${row}`) ? .501 : .37);
+        return [...cells].map(cell => {
+          const [col, row] = cell.split(',').map(Number);
+          const x = col * pitch, y = row * pitch;
+          return `M${round(x - arm(col - 1, row))} ${round(y)}H${round(x + arm(col + 1, row))}`
+            + `M${round(x)} ${round(y - arm(col, row - 1))}V${round(y + arm(col, row + 1))}`;
+        }).join('');
+      }
+
+      function makeFieldParcels(effect, W, H, baseUnit, rng) {
+        const unit = Math.min(W, H);
+        const target = 8 + Math.round(effect.intensity * .115);
+        const fields = [];
+        const pitch = baseUnit * .92;
+        for (let attempt = 0; fields.length < target && attempt < target * 35; attempt++) {
+          const { ratio, points } = STUDIO_FIELD_OUTLINES[Math.floor(rng() * STUDIO_FIELD_OUTLINES.length)];
+          const size = unit * (.095 + rng() * .117) * Math.max(.54, 1 - attempt / (target * 76));
+          const w = size * Math.sqrt(ratio), h = size / Math.sqrt(ratio);
+          const rot = (rng() - .5) * 1.15;
+          const c = Math.abs(Math.cos(rot)), v = Math.abs(Math.sin(rot));
+          const padding = pitch * .45 * (c + v);
+          const hw = (w * c + h * v) / 2 + padding;
+          const hh = (w * v + h * c) / 2 + padding;
+          const gap = unit * .010;
+          if ((hw + gap) * 2 >= W || (hh + gap) * 2 >= H) continue;
+          const x = hw + gap + (W - 2 * (hw + gap)) * rng();
+          const y = hh + gap + (H - 2 * (hh + gap)) * rng();
+          if (fields.some(field => Math.abs(x - field.x) < hw + field.hw + gap &&
+            Math.abs(y - field.y) < hh + field.hh + gap)) continue;
+
+          const grid = fieldCrosses(points, w, h, pitch);
+          if (!grid) continue;
+          fields.push({ shape: effect.shape, color: effect.color, x, y, hw, hh, rot,
+            size, order: y / H, rank: rng(),
+            field: { grid, mesh: new Path2D(grid), stroke: Math.max(.55, pitch * .138) } });
+        }
+        const count = Math.round(fields.length * effect.brownfield / 100);
+        for (const item of [...fields].sort((a, b) => a.rank - b.rank).slice(0, count)) {
+          item.color = STUDIO_EFFECT_COLORS.brownfield;
+        }
+        return fields;
+      }
+
+      function makeCommunity(effect, W, H, unit, anchor, rng) {
         const level = effectLevel(effect.intensity);
         const count = Math.round(scenarioValue([140, 170, 230, 320], level));
         const worried = scenarioValue([0, .18, .45, .92], level);
         const amplitude = scenarioValue([0, .35, .55, .94], level);
-        const centers = getClusterCenters(rng, 5, .16, anchor);
-        const span = Math.min(W, H);
-        return Array.from({ length: count }, (_, index) => {
-          const center = centers[index % centers.length];
-          const direction = rng() * Math.PI * 2;
-          const radius = Math.sqrt(rng()) * span * .105;
-          const rank = rng();
-          return {
+        const phase = rng() * Math.PI * 2;
+        const cx = clamp(anchor.x, .37, .63), cy = clamp(anchor.y, .34, .66);
+        const minDistanceSquared = (unit * 1.15) ** 2;
+        const items = [];
+        while (items.length < count) {
+          let x, y, radius;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const angle = rng() * Math.PI * 2;
+            const edge = .89 + .12 * Math.sin(angle * 3 + phase) + .08 * Math.cos(angle * 5);
+            radius = edge * rng() ** .57;
+            const dx = Math.cos(angle) * radius * .32;
+            x = (cx + dx) * W;
+            y = (cy + Math.sin(angle) * radius * .28 + dx * .08) * H;
+            if (items.every(item => (x - item.x) ** 2 + (y - item.y) ** 2 >= minDistanceSquared)) break;
+          }
+          items.push({
             shape: effect.shape, color: effect.color, size: unit * (.72 + rng() * .25),
-            x: clamp(center.x * W + Math.cos(direction) * radius, unit, W - unit),
-            y: clamp(center.y * H + Math.sin(direction) * radius * .65, unit, H - unit),
-            rot: rng() * Math.PI * 2, spike: amplitude * smoothMotion((worried - rank) / .16),
-            order: clamp(radius / (span * .105), 0, 1)
-          };
-        });
+            x, y, rot: rng() * Math.PI * 2,
+            spike: amplitude * smoothMotion((worried - rng()) / .16),
+            order: clamp(radius, 0, 1)
+          });
+        }
+        return items;
       }
 
       const COMMUNITY_ANGLES = Array.from({ length: 70 }, (_, i) => {
@@ -484,17 +527,24 @@
         const cx = origin.x * W, cy = origin.y * H;
         const angle = rng() * Math.PI * 2;
         const cos = Math.cos(angle), sin = Math.sin(angle);
+        const level = clamp(effect.intensity / 200, 0, 1);
         const lobes = [
-          [-0.28, 0.01, 0.73, 0.46, 1.00],
-          [0.39, -0.30, 0.63, 0.46, 0.85],
-          [0.63, 0.30, 0.50, 0.34, 0.58],
-          [-0.53, 0.49, 0.34, 0.28, 0.47]
-        ].map(([x, y, w, h, strength], index) => ({
-          x: x + (rng() - 0.5) * 0.25, y: y + (rng() - 0.5) * 0.25, w, h, strength,
-          delay: .16 * hash2D(index, 43, seed)
-        }));
+          [-.24, .01, .69, .50, 1.00, -.35],
+          [.35, -.27, .61, .47, .83, .06],
+          [.69, .32, .48, .34, .70, .31],
+          [-.54, .49, .43, .32, .61, .48],
+          [.30, .65, .35, .29, .51, .65]
+        ].map(([x, y, w, h, strength, starts], index) => {
+          const spread = smoothMotion((level - starts) / .40);
+          return {
+            x: x * (.72 + level * .28) + (rng() - .5) * .20,
+            y: y * (.72 + level * .28) + (rng() - .5) * .20,
+            w: w * (.34 + .58 * spread), h: h * (.30 + .55 * spread),
+            strength: strength * spread, delay: .16 * hash2D(index, 43, seed)
+          };
+        }).filter(lobe => lobe.strength > 0);
         const merging = effect.mergeDots ? smoothMotion((effect.intensity / 100 - 0.32) / 0.68) : 0;
-        const span = extent * 1.65;
+        const span = extent * 1.55;
         const minCol = Math.floor((cx - span) / step), maxCol = Math.ceil((cx + span) / step);
         const minRow = Math.floor((cy - span) / step), maxRow = Math.ceil((cy + span) / step);
 
@@ -516,13 +566,13 @@
                 }
               }
               if (heat <= 0.03) continue;
-              heat = clamp(heat + (grain - 0.5) * 0.38, 0, 1);
+              heat = clamp(heat + (grain - 0.5) * 0.23, 0, 1);
               if (offset && heat < 0.56) continue;
               if (heat < 0.24 && hash2D(col, row, seed + 41) > heat * 4) continue;
 
-              const fringe = smoothMotion(heat / 0.29);
-              const core = smoothMotion(heat / 0.8);
-              const diameter = (0.25 + 0.67 * core + merging * core * grain * 0.48) * fringe;
+              const fringe = smoothMotion(heat / .55);
+              const core = smoothMotion(heat / .93) ** 1.25;
+              const diameter = (.23 + .66 * core + merging * core * grain * .42) * fringe;
               const size = step * diameter * (offset ? 0.40 : 1) / (2 * HALFTONE_RADIUS_RATIO);
               if (size < 0.42) continue;
               items.push({ shape: effect.shape, x, y, size, w: size, h: size, color: effect.color,
@@ -556,8 +606,8 @@
       function generateEffectLayer(effect, W, H, effectIndex) {
         const items = [];
         const lines = [];
-        const strength = effect.intensity / 100;
-        if (!effect.active || strength === 0) {
+        const strength = (effect.intensity ?? 60) / 100;
+        if (!effect.active || (strength === 0 && effect.logic !== 'settlements')) {
           return { items, lines };
         }
 
@@ -665,24 +715,22 @@
         }
 
         else if (logic === 'cluster-scatter') {
-          const origin = focalPoint(0.35);
-          const radius = minDim * 0.245;
-          const direction = rng() * Math.PI * 2;
-          const centers = Array.from({ length: 3 }, (_, cluster) => {
-            const axis = direction + cluster * Math.PI * 2 / 3;
-            return {
-              x: origin.x * W + Math.cos(axis) * radius * 0.72,
-              y: origin.y * H + Math.sin(axis) * radius * 0.72
-            };
-          });
-          for (let i = 0; items.length < dotCapacity && i < dotCapacity * 32; i++) {
-            const center = centers[i % centers.length];
-            const angle = rng() * Math.PI * 2;
-            const distance = Math.sqrt(rng()) * radius * 0.6;
-            const x = center.x + Math.cos(angle) * distance;
-            const y = center.y + Math.sin(angle) * distance;
-            if (items.some(dot => Math.hypot(x - dot.x, y - dot.y) < baseUnit * 1.08)) continue;
-            items.push({ shape: effect.shape, x, y, color, order: distance / radius });
+          const origin = focalPoint(.30);
+          const radius = minDim * .36;
+          const cx = clamp(origin.x * W, radius * .57, W - radius * .57);
+          const cy = clamp(origin.y * H, radius * .57, H - radius * .57);
+          const angle = rng() * Math.PI * 2;
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          for (let i = 0; items.length < dotCapacity && i < dotCapacity * 30; i++) {
+            const u = (rng() - .5) * 2.4, v = (rng() - .5) * 2;
+            const irregular = (fbm2D(u * 3.2, v * 3.2, subSeed) - .5) * .55;
+            const distance = Math.hypot(u * .77, (v - .29 * Math.sin(u * 3)) * 1.43) + irregular;
+            if (distance > 1 || rng() > .83 - Math.max(0, distance) * .45) continue;
+            const x = cx + radius * (u * cos - v * sin);
+            const y = cy + radius * (u * sin + v * cos);
+            if (x < baseUnit || y < baseUnit || x > W - baseUnit || y > H - baseUnit) continue;
+            if (items.some(dot => Math.hypot(x - dot.x, y - dot.y) < baseUnit * 1.04)) continue;
+            items.push({ shape: effect.shape, x, y, color, order: clamp(distance, 0, 1) });
           }
         }
 
@@ -697,9 +745,7 @@
               [0.96, 0.70], [1.13, 0.82], [1.29, 0.87]]
           ];
           const pitch = baseUnit * 0.42;
-          const width = minDim * (0.010 + intensity * 0.015);
-          const [sourceX, sourceY] = courses[0][3];
-          const source = { x: (sourceX - 0.5) * W, y: (sourceY - 0.5) * H };
+          const width = minDim * .019;
           for (const [trace, course] of courses.entries()) {
             const bankSeed = subSeed + trace * 281;
             const phase = rng() * Math.PI * 2;
@@ -724,29 +770,20 @@
                 const normalX = -tangent.y / length;
                 const normalY = tangent.x / length;
                 const progress = (i + t) / (nodes.length - 1);
-                const meander = Math.sin(progress * 85 + phase) * width * 0.74
-                  + Math.sin(progress * 160 + phase) * width * 0.33;
+                const meander = Math.sin(progress * 23 + phase) * width * .23
+                  + Math.sin(progress * 43 + phase) * width * .08;
                 const taper = Math.min(1, progress * 9, (1 - progress) * 9);
-                const left = meander - width * taper * (0.39 + noise2D(progress * 31, 3, bankSeed) * 0.25);
-                const right = meander + width * taper * (0.39 + noise2D(progress * 31, 7, bankSeed) * 0.25);
+                const left = meander - width * taper * (.46 + noise2D(progress * 8, 3, bankSeed) * .095);
+                const right = meander + width * taper * (.46 + noise2D(progress * 8, 7, bankSeed) * .095);
                 upper.push({ x: point.x + normalX * left, y: point.y + normalY * left });
                 lower.push({ x: point.x + normalX * right, y: point.y + normalY * right });
               }
             }
-            const ribbon = createAquiferRibbon(upper, lower, pitch, source);
+            const ribbon = createAquiferRibbon(upper, lower, pitch, W, H);
             items.push({
               shape: effect.shape, x: W / 2, y: H / 2, color, size: width,
               order: trace * 0.26, ribbon
             });
-          }
-          const strips = items.flatMap(item => item.ribbon.strips).sort((a, b) => a.distance - b.distance);
-          for (const [index, strip] of strips.entries()) strip.reach = (index + 0.5) / strips.length;
-          for (const { ribbon } of items) {
-            const strength = effect.contamination / 100;
-            const dirty = ribbon.strips.filter(strip => strip.reach <= strength);
-            const clean = ribbon.strips.filter(strip => strip.reach > strength);
-            ribbon.bands = [createAquiferBand('#7A400F', dirty), createAquiferBand('#1AC2CC', clean)]
-              .filter(band => band.d);
           }
         }
 
@@ -792,15 +829,16 @@
         // 4. TESSELLATION (organic polygon filled with an orthogonal grid)
         // ------------------------------------------------------------------
         else if (logic === 'community-scatter') {
-          return { items: makeCommunity(effect, W, H, focalPoint(.2), baseUnit, rng), lines };
+          return { items: makeCommunity(effect, W, H, baseUnit, freeAnchor, rng), lines };
+        }
+
+        else if (logic === 'field-parcels') {
+          return { items: makeFieldParcels(effect, W, H, baseUnit, rng), lines };
         }
 
         else if (logic === 'tessellation') {
           const anchor = focalPoint(0.35);
-          const soil = effect.brownfield !== undefined;
-          const step = baseUnit * (soil ? 1.06 : 1.45);
-          const fields = new Map();
-          const parcelAt = soil ? createParcelMap(subSeed, intensity) : null;
+          const step = baseUnit * 1.45;
           const radX = (0.10 + intensity * 0.30) * W;
           const radY = (0.10 + intensity * 0.28) * H;
           const cx = anchor.x * W;
@@ -824,42 +862,15 @@
               const u = dx * cos - dy * sin;
               const v = dx * sin + dy * cos;
               const dist = Math.max(Math.abs(u), Math.abs(v)) + (nVal - 0.5) * 0.55;
-              const boundary = soil ? 0.92 + (fbm2D(u * 3.1 + 9, v * 3.3 + 7, subSeed + 53) - 0.5) * 0.55 : 0.95;
-              if (dist > boundary) continue;
-              const field = parcelAt?.(u, v);
-              if (soil && field === null) continue;
+              if (dist > .95) continue;
 
               const order = clamp(((x - startX) / (endX - startX + 1)) * 0.5 + ((y - startY) / (endY - startY + 1)) * 0.5, 0, 1);
               const item = {
                 shape: effect.shape, x, y,
-                size: soil ? step * 0.83 : baseUnit * 0.72,
+                size: baseUnit * 0.72,
                 w: baseUnit * 0.72, h: baseUnit * 0.72, rot: 0, color, order
               };
-              if (soil) {
-                if (!fields.has(field)) fields.set(field, { rank: hash2D(field, 37, subSeed), items: [] });
-                fields.get(field).items.push(item);
-              }
               items.push(item);
-            }
-          }
-          if (soil) {
-            // Ogni crocino raggiunge metà della maglia soltanto verso un
-            // vicino della stessa parcella. I passaggi restano aperti.
-            const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-            for (const field of fields.values()) {
-              const grid = new Set(field.items.map(item => `${Math.round(item.x / step)},${Math.round(item.y / step)}`));
-              for (const item of field.items) {
-                const col = Math.round(item.x / step);
-                const row = Math.round(item.y / step);
-                item.crossArms = directions.map(([dx, dy]) =>
-                  grid.has(`${col + dx},${row + dy}`) ? step / 2 + 0.02 : item.size * 0.46
-                );
-              }
-            }
-            const brownCount = Math.round(fields.size * effect.brownfield / 100);
-            const ranked = [...fields.values()].sort((a, b) => a.rank - b.rank);
-            for (const field of ranked.slice(0, brownCount)) {
-              for (const item of field.items) item.color = '#75421F';
             }
           }
         }
@@ -1105,43 +1116,29 @@
         }
 
         else if (logic === 'settlements') {
-          const count = 3 + Math.round(intensity * 3);
-          const centers = getClusterCenters(rng, count, 0.16 + intensity * 0.13, focalPoint(0.12));
+          const areas = settlementAreas(W, H, false);
           const step = baseUnit * 1.60;
-          const villageRadius = Math.min(minDim * (0.064 + intensity * 0.054), step * 9);
-          centers.forEach((center, village) => {
-            const angle = (rng() - 0.5) * 1.25;
-            const cos = Math.cos(angle);
-            const sin = Math.sin(angle);
-            const cells = Math.ceil(villageRadius / step * 1.55);
-            const bend = (rng() - 0.5) * 1.1;
-            const phase = rng() * Math.PI * 2;
+          for (const [village, area] of areas.entries()) {
+            const extent = Math.max(area.rx, area.ry) * 1.6;
+            const cells = Math.ceil(extent / step);
             for (let row = -cells; row <= cells; row++) {
               for (let col = -cells; col <= cells; col++) {
-                const u = col * step / villageRadius;
-                const v = row * step / villageRadius;
-                const theta = Math.atan2(v, u);
-                const edge = 0.94 + Math.sin(theta * 3 + phase) * 0.24
-                  + Math.cos(theta * 5 - phase) * 0.14;
-                const distance = Math.hypot(u * 0.82, (v - bend * u * u) * 1.52) / edge;
-                if (distance > 1 || rng() > 0.98 - distance * 0.39) continue;
-                // Le fasce vuote fungono da strade tra gli isolati.
-                const lx = (col + Math.sign(col) * 0.25 + (rng() - 0.5) * 0.23) * step;
-                const ly = (row + (rng() - 0.5) * 0.30) * step;
-                const x = center.x * W + lx * cos - ly * sin;
-                const y = center.y * H + lx * sin + ly * cos;
-                const houseSize = baseUnit;
-                const w = houseSize * (0.64 + rng() * 0.59);
-                const h = houseSize * (0.55 + rng() * 0.66);
+                const x = area.x + (col + (rng() - .5) * .23) * step;
+                const y = area.y + (row + (rng() - .5) * .30) * step;
+                const w = baseUnit * (.64 + rng() * .59);
+                const h = baseUnit * (.55 + rng() * .66);
+                const distance = settlementDistance(area, x, y, Math.hypot(w, h) * .60);
+                if (distance > 1 || rng() > .98 - distance * .39) continue;
                 const house = Math.floor(rng() * HOUSE_FOOTPRINTS.length);
-                const rot = angle + (rng() < 0.22 ? Math.PI / 2 : 0);
+                const rot = area.angle + (rng() < .22 ? Math.PI / 2 : 0);
+                if (hash2D(col + village * 101, row, subSeed) < .4 * strength) continue;
                 items.push({
                   shape: effect.shape, house, x, y, w, h, size: Math.max(w, h), rot, color,
-                  order: clamp((village + distance) / centers.length, 0, 1)
+                  order: (village + distance) / areas.length
                 });
               }
             }
-          });
+          }
         }
 
         else if (logic === 'tension-arcs') {
@@ -1328,15 +1325,17 @@
         // 11. Reticoli del valore immobiliare e campi di calore.
         // ------------------------------------------------------------------
         else if (logic === 'property-grid') {
-          const origin = focalPoint(0.10);
-          const extent = (0.10 + intensity * 0.43) * minDim;
-          const angle = (rng() - 0.5) * 1.3;
-          return { items: makePropertyGrid(effect, W, H, origin, baseUnit * 1.08, extent, angle, subSeed), lines };
+          return { items: makePropertyGrid(effect, W, H, baseUnit * 2.24), lines };
         }
 
         else if (logic === 'heat-island') {
-          const origin = focalPoint(0.10);
-          const extent = (0.10 + intensity * 0.43) * minDim;
+          const focal = focalPoint(.10);
+          const inset = minDim * .20;
+          const origin = {
+            x: clamp(focal.x, inset / W, 1 - inset / W),
+            y: clamp(focal.y, inset / H, 1 - inset / H)
+          };
+          const extent = minDim * .60;
           return { items: makeHeatPattern(effect, W, H, origin, baseUnit * 1.18, extent, subSeed, rng), lines };
         }
 
@@ -1344,72 +1343,41 @@
         // 12. ISOPHONES (Rumore: concentric acoustic rings / vibrating wave bands)
         // ------------------------------------------------------------------
         else if (logic === 'diagonal-bands') {
-          const focal = focalPoint(0.10);
-          const angle = -Math.PI * 0.17;
-          const dx = Math.cos(angle);
-          const dy = Math.sin(angle);
-          const reach = minDim * (0.145 + intensity * 0.178);
-          const gap = Math.max(3, baseUnit * 1.02);
-          const segment = Math.min(gap * 2.50, reach * 0.34);
-          const inset = reach * 0.58;
-          const cx = clamp(focal.x * W, inset, W - inset);
-          const cy = clamp(focal.y * H, inset, H - inset);
-          const direction = rng() * Math.PI * 2;
-          const along = Math.cos(direction);
-          const across = Math.sin(direction);
-          const strength2 = 0.69 + rng() * 0.16;
-          const limitU = reach * (1.06 + Math.abs(along) * 0.57);
-          const limitV = reach * (0.76 + Math.abs(across) * 0.57);
-
-          // I due nuclei hanno contorni asimmetrici e una fascia debole condivisa.
-          const levelAt = (u, v) => {
-            const localU = u / reach;
-            const localV = v / reach;
-            const a = localU * along + localV * across;
-            const b = -localU * across + localV * along;
-            const primary = Math.max(0, 1 - ((a + 0.24) / 0.94) ** 2 - ((b + a * 0.18) / 0.59) ** 2);
-            const secondary = Math.max(0, 1 - ((a - 0.58) / 0.63) ** 2 - ((b - 0.07 - a * 0.29) / 0.45) ** 2) * strength2;
-            const base = primary ** 1.42;
-            const combined = base + secondary ** 1.48 * (1 - base);
-            const grain = fbm2D(u / minDim * 14 + 8, v / minDim * 16 + 3, subSeed);
-            return clamp(combined * (0.91 + grain * 0.28), 0, 1);
-          };
-          const cutoff = 0.035;
+          const focal = focalPoint(.10);
+          const angle = -Math.PI * .19;
+          const dx = Math.cos(angle), dy = Math.sin(angle);
+          const reach = minDim * (.14 + intensity * .15) * .58;
+          const gap = Math.max(1.5, baseUnit * .60);
+          const cx = clamp(focal.x * W, W * .25, W * .75);
+          const cy = clamp(focal.y * H, H * .24, H * .76);
           const noiseOrigin = noise2D(0, 0, subSeed);
-          const wavePhaseAt = (u, v) => {
+          const phaseAt = (u, v) => {
             const x = (u * dx - v * dy) / minDim, y = (u * dy + v * dx) / minDim;
             const radius = Math.hypot(x, y);
             const irregular = noise2D(x * 14, y * 14, subSeed) - noiseOrigin;
-            return (radius + 0.18 * irregular * smoothMotion(radius / 0.1)) * 55;
+            return (radius + .18 * irregular * smoothMotion(radius / .1)) * 55;
           };
-
-          const rows = Math.floor(limitV / gap);
+          const rows = Math.max(2, Math.floor(reach * .74 / gap));
           for (let row = -rows; row <= rows; row++) {
-            const v = row * gap;
-            const rowShift = (hash2D(row, 0, subSeed) - 0.5) * segment;
-            const first = Math.floor((-limitU - rowShift) / segment) * segment + rowShift;
-            for (let u = first; u < limitU; u += segment) {
-              const next = Math.min(u + segment, limitU);
-              const mid = (u + next) / 2;
-              const level = levelAt(mid, v);
-              if (level <= cutoff) continue;
-              const left = levelAt(u, v);
-              const right = levelAt(next, v);
-              const start = left < cutoff ? u + (mid - u) * (cutoff - left) / (level - left) : u;
-              const end = right < cutoff ? next - (next - mid) * (cutoff - right) / (level - right) : next;
-              if (end - start < 0.6) continue;
-              const seam = Math.min((end - start) * 0.12, gap * 0.025);
-              const x1 = cx + (start + seam) * dx - v * dy;
-              const y1 = cy + (start + seam) * dy + v * dx;
-              const x2 = cx + (end - seam) * dx - v * dy;
-              const y2 = cy + (end - seam) * dy + v * dx;
-              const width = gap * (0.055 + level * 0.63);
-              lines.push({
-                x1, y1, x2, y2, color, strokeWidth: width, opacity: 1, order: 1 - level,
-                acoustic: { start: levelAt(start, v), end: levelAt(end, v), seam, gap,
-                  phases: [wavePhaseAt(start, v), wavePhaseAt((start + end) / 2, v), wavePhaseAt(end, v)] }
-              });
-            }
+            if (Math.abs(row) > rows * .45 && hash2D(row, 5, subSeed) < .24) continue;
+            const v = (row + (hash2D(row, 0, subSeed) - .5) * .34) * gap;
+            const position = row / rows;
+            const scatter = hash2D(row, 1, subSeed);
+            const bend = Math.sin(position * 4.5) * .29 + position * .21;
+            const center = reach * (bend + (scatter - .5) * .65);
+            const fraction = .24 + hash2D(row, 2, subSeed) * .83;
+            const length = reach * (1.52 - Math.abs(position) * .56) * fraction;
+            const start = center - length * .5, end = center + length * .5;
+            const level = clamp(.64 + (1 - Math.abs(position)) * .27 + (hash2D(row, 3, subSeed) - .5) * .28, .4, 1);
+            const width = baseUnit * (.18 + .46 * level) * .62;
+            const tip = level * (.57 + hash2D(row, 4, subSeed) * .22);
+            lines.push({
+              x1: cx + start * dx - v * dy, y1: cy + start * dy + v * dx,
+              x2: cx + end * dx - v * dy, y2: cy + end * dy + v * dx,
+              color, strokeWidth: width, opacity: 1, order: 1 - level,
+              acoustic: { start: tip, end: tip * .93, seam: 0, gap: width / (.055 + .63 * level),
+                phases: [phaseAt(start, v), phaseAt(center, v), phaseAt(end, v)] }
+            });
           }
         }
 
@@ -1538,11 +1506,36 @@
         return inside;
       }
 
-      function createAquiferRibbon(upper, lower, pitch, source) {
+      function createAquiferRibbon(upper, lower, pitch, W, H) {
         const points = upper.concat(lower.slice().reverse());
         const bounds = getPointBounds(points);
         const f = value => Number(value.toFixed(2));
         const outline = points.map((point, i) => `${i ? 'L' : 'M'}${f(point.x)} ${f(point.y)}`).join('') + 'Z';
+        const centers = upper.map((u, i) => ({ x: (u.x + lower[i].x) / 2, y: (u.y + lower[i].y) / 2 }));
+        const distances = [0];
+        let first = Infinity, last = -Infinity;
+        for (const [i, point] of centers.entries()) {
+          if (i) distances.push(distances[i - 1] + Math.hypot(point.x - centers[i - 1].x, point.y - centers[i - 1].y));
+          if (Math.abs(point.x) <= W / 2 && Math.abs(point.y) <= H / 2) {
+            first = Math.min(first, distances[i]);
+            last = distances[i];
+          }
+        }
+        if (last <= first) {
+          first = 0;
+          last = distances.at(-1);
+        }
+        function reachAt(x, y) {
+          let nearest = 0, minimum = Infinity;
+          for (const [i, point] of centers.entries()) {
+            const squared = (point.x - x) ** 2 + (point.y - y) ** 2;
+            if (squared < minimum) {
+              minimum = squared;
+              nearest = i;
+            }
+          }
+          return clamp((distances[nearest] - first) / (last - first), 0, 1);
+        }
         const block = pitch * 5.1;
         const strips = [];
         const edges = points.map((point, i) => [point, points[(i + 1) % points.length]]);
@@ -1559,23 +1552,12 @@
             const width = block * 0.88;
             if (!ribbonIntersectsStrip(rowEdges, x, y, width, height)) continue;
             strips.push({
-              distance: Math.hypot(x + width / 2 - source.x, y + height / 2 - source.y), x, y, width, height,
+              reach: reachAt(x + width / 2, y + height / 2), x, y, width, height,
               d: `M${f(x)} ${f(y)}H${f(x + width)}V${f(y + height)}H${f(x)}Z`
             });
           }
         }
-        const distances = [0];
-        for (let i = 1; i < upper.length; i++) {
-          const dx = (upper[i].x + lower[i].x - upper[i - 1].x - lower[i - 1].x) / 2;
-          const dy = (upper[i].y + lower[i].y - upper[i - 1].y - lower[i - 1].y) / 2;
-          distances.push(distances[i - 1] + Math.hypot(dx, dy));
-        }
         return { outline, clip: new Path2D(outline), strips, upper, lower, distances };
-      }
-
-      function createAquiferBand(color, strips) {
-        const d = strips.map(strip => strip.d).join('');
-        return { color, d, path: new Path2D(d) };
       }
 
       function positionLayer(source, position, W, H) {
@@ -1589,10 +1571,6 @@
         };
       }
 
-      function usesHouseLayout(effect) {
-        return effect.logic === 'settlements';
-      }
-
       const generatedLayers = new Map();
 
       function rebuildGeometry(category) {
@@ -1602,23 +1580,13 @@
         const renderOrderIds = [
           'calore', 'consumo-suolo', 'falda', 'rumore',
           'emissioni', 'valore-immobiliare', 'posti-di-lavoro',
-          'flora-fauna', 'pressione-rete', 'bollette', 'tralicci', 'comunita'
+          'flora-fauna', 'pressione-rete', 'tralicci', 'comunita'
         ];
 
-        const houses = state.effects.find(effect => effect.id === HOUSE_LAYER_ID);
-        let houseLayout;
         renderOrderIds.forEach((id, idx) => {
           const eff = state.effects.find(e => e.id === id);
           if (!eff?.active || (category && eff.category !== category)) return;
-          let layer;
-          if (usesHouseLayout(eff)) {
-            if (!houseLayout) {
-              houseLayout = generateEffectLayer({ ...houses, active: true }, W, H, renderOrderIds.indexOf(HOUSE_LAYER_ID));
-            }
-            layer = { items: houseLayout.items.map(item => ({ ...item, shape: eff.shape, color: eff.color })), lines: [] };
-          } else {
-            layer = generateEffectLayer(eff, W, H, idx);
-          }
+          const layer = generateEffectLayer(eff, W, H, idx);
           const glitchOrder = createRNG(hash2D(idx, 738, state.variation) * 0x100000000);
           const cloudScale = 15 / Math.min(W, H);
           for (const item of layer.items) {
@@ -1698,18 +1666,6 @@
         return progress >= 0.999 || (progress > 0.001 && plotterGlitchProgress(progress, delay) > 0);
       }
 
-      function blackoutAmount(rank, time, level, tower) {
-        const group = Math.floor(rank * 16);
-        const weights = [Math.max(0, 1 - Math.abs(level - 2)), Math.max(0, level - 2)];
-        const rates = tower ? [0.6, 1.2] : [0.7, 1.3];
-        const chances = tower ? [0.35, 0.60] : [0.30, 0.70];
-        return weights.reduce((sum, weight, stage) => {
-          if (!weight) return sum;
-          const tick = Math.floor(time * rates[stage] + group * 0.41);
-          return sum + weight * Number(hash2D(group, tick, 934) < chances[stage]);
-        }, 0);
-      }
-
       function simulatorItemAnim(item, progress, effect, time) {
         const rank = item.order;
         const revealByPlotter = effect.id !== 'calore' && effect.id !== 'emissioni';
@@ -1741,32 +1697,26 @@
           case 'flora-fauna': {
             const job = effect.id === 'posti-di-lavoro';
             if (!job && item.glitchDelay < 0.5) break;
-            const distance = item.size * (job ? 0.33 : 0.23);
-            const phase = item.glitchDelay * Math.PI * 2 + time * (job ? 1.2 : 0.55);
+            const distance = item.size * (job ? 0.33 : 0.38);
+            const phase = item.glitchDelay * Math.PI * 2 + time * (job ? 1.2 : 1.65);
             anim.dx = Math.cos(phase) * distance;
             anim.dy = Math.sin(phase * 1.43) * distance;
             break;
           }
           case 'tralicci':
-          case 'pressione-rete': {
-            const tower = effect.id === 'tralicci';
-            anim.dark = blackoutAmount(rank, time, effectLevel(effect.intensity), tower) * 0.92;
-            if (tower) anim.light = pylonImpulse(rank, time);
+            anim.light = pylonImpulse(rank, time);
             break;
-          }
         }
         return anim;
       }
 
       function motionColor(color, anim) {
         const light = anim.light || 0;
-        const dark = anim.dark || 0;
-        if (!light && !dark) return color;
+        if (!light) return color;
         const hex = Number.parseInt(color.slice(1), 16);
         const target = [16, 8, 0].map((shift, index) => {
           const value = (hex >> shift) & 255;
-          const lit = value + ([255, 255, 219][index] - value) * light;
-          return Math.round(lit + ([10, 10, 13][index] - lit) * dark);
+          return Math.round(value + ([255, 255, 219][index] - value) * light);
         });
         return `rgb(${target.join(',')})`;
       }
@@ -1849,42 +1799,32 @@
 
       const canvas = document.getElementById('identityCanvas');
 
-      const AQUIFER_FRONT_COLORS = Array.from({ length: 13 }, (_, index) => {
-        const color = [26, 194, 204].map((value, channel) =>
-          Math.round(value + ([122, 64, 15][channel] - value) * index / 12));
-        return `rgb(${color.join(',')})`;
-      });
+      const AQUIFER_COLOR_STEPS = 12;
+      const AQUIFER_FLOW_STEPS = 8;
+      const aquiferChannels = [STUDIO_EFFECT_COLORS.water, STUDIO_EFFECT_COLORS.contaminatedWater]
+        .map(hex => [1, 3, 5].map(index => Number.parseInt(hex.slice(index, index + 2), 16)));
+      const AQUIFER_COLORS = Array.from({ length: AQUIFER_COLOR_STEPS + 1 }, (_, index) =>
+        Array.from({ length: AQUIFER_FLOW_STEPS + 1 }, (_, shade) => {
+          const color = aquiferChannels[0].map((value, channel) => {
+            const mixed = value + (aquiferChannels[1][channel] - value) * index / AQUIFER_COLOR_STEPS;
+            return Math.round(mixed * (1 - .24 * shade / AQUIFER_FLOW_STEPS));
+          });
+          return `rgb(${color.join(',')})`;
+        })
+      );
 
-      function drawAquiferSimulator(ctx, item, progress, contamination, time) {
-        if (progress <= 0) return;
-        const { clip, strips } = item.ribbon;
+      function aquiferColor(reach, contamination, time, trace) {
         const strength = contamination / 100;
-        const wave = Math.sin(time * 0.8) * 0.035 * Math.sin(strength * Math.PI) * progress;
-        const front = strength * progress + wave;
-        ctx.save();
-        ctx.translate(item.x, item.y);
-        if (item.rot) ctx.rotate(item.rot);
-        ctx.clip(clip);
-        ctx.globalAlpha = 0.95;
-        for (const strip of strips) {
-          let dirt = smoothMotion((front - strip.reach + 0.0375) / 0.075);
-          if (!strength) dirt = 0;
-          else if (strength === 1 && progress >= 1) dirt = 1;
-          ctx.fillStyle = AQUIFER_FRONT_COLORS[Math.round(dirt * 12)];
-          ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
-        }
-        ctx.restore();
+        const dirt = strength <= 0 ? 0 : strength >= 1 ? 1
+          : smoothMotion((strength - reach + .045) / .09);
+        const phase = reach * 2.5 - time * .51 + trace;
+        const peak = time === null ? 0 : 1 - Math.abs((phase - Math.floor(phase)) * 2 - 1);
+        const shade = smoothMotion((peak - .43) / .56);
+        return AQUIFER_COLORS[Math.round(dirt * AQUIFER_COLOR_STEPS)][Math.round(shade * AQUIFER_FLOW_STEPS)];
       }
 
-      function drawRibbonCanvas(ctx, item, progress) {
-        const { clip, bands, upper, lower, distances } = item.ribbon;
-        const delay = item.order * .38;
-        const flow = clamp((progress - delay) / (1 - delay), 0, 1);
-        if (!flow) return;
-
-        ctx.save();
-        ctx.translate(item.x, item.y);
-        if (item.rot) ctx.rotate(item.rot);
+      function clipAquiferRibbon(ctx, ribbon, flow) {
+        const { clip, upper, lower, distances } = ribbon;
         if (flow >= 1) {
           ctx.clip(clip);
         } else {
@@ -1903,9 +1843,20 @@
           ctx.closePath();
           ctx.clip();
         }
-        for (const band of bands) {
-          ctx.fillStyle = band.color;
-          ctx.fill(band.path);
+      }
+
+      function drawAquiferSimulator(ctx, item, progress, contamination, time) {
+        const delay = item.order * .38;
+        const flow = clamp((progress - delay) / (1 - delay), 0, 1);
+        if (!flow) return;
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        if (item.rot) ctx.rotate(item.rot);
+        clipAquiferRibbon(ctx, item.ribbon, flow);
+        ctx.globalAlpha = .95;
+        for (const strip of item.ribbon.strips) {
+          ctx.fillStyle = aquiferColor(strip.reach, contamination, time, item.order);
+          ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
         }
         ctx.restore();
       }
@@ -1922,15 +1873,6 @@
         const s = item.size;
         ctx.fillStyle = motionColor(item.color, anim);
         ctx.strokeStyle = ctx.fillStyle;
-
-        if (item.ribbon) {
-          for (const band of item.ribbon.bands) {
-            ctx.fillStyle = band.color;
-            ctx.fill(band.path);
-          }
-          ctx.restore();
-          return;
-        }
 
         const motif = getVectorMotif(item);
         if (motif) {
@@ -1971,14 +1913,10 @@
             ctx.fill();
             break;
           }
-          case 'cross-dot': {
-            const arm = s * 0.46;
-            const [left, right, top, bottom] = item.crossArms || [arm, arm, arm, arm];
-            ctx.lineWidth = getSoilStrokeWidth(s);
-            ctx.beginPath();
-            ctx.moveTo(-left, 0); ctx.lineTo(right, 0);
-            ctx.moveTo(0, -top); ctx.lineTo(0, bottom);
-            ctx.stroke();
+          case 'field-grid': {
+            const { mesh, stroke } = item.field;
+            ctx.lineWidth = stroke;
+            ctx.stroke(mesh);
             break;
           }
           case 'community-dot': {
@@ -2067,32 +2005,12 @@
       }
 
       function getGridMetrics(W, H) {
-        const { columns, rows, gap, margin } = state.grid;
-        const unit = Math.min(W, H) / 100;
-        const inset = margin * unit;
-        const gutter = gap * unit;
-        return {
-          inset, gutter,
-          cellWidth: (W - 2 * inset - (columns - 1) * gutter) / columns,
-          cellHeight: (H - 2 * inset - (rows - 1) * gutter) / rows
-        };
+        return getStudioGridMetrics(W, H, state.grid);
       }
 
       function updateGridPreview() {
         const { width: W, height: H } = FORMATS[state.format];
-        const { inset, gutter } = getGridMetrics(W, H);
-        const { visible, columns, rows } = state.grid;
-        const grid = document.getElementById('layoutGrid');
-        grid.hidden = !visible;
-        if (!visible) return;
-        grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-        grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-        grid.style.columnGap = `${gutter / (W - 2 * inset) * 100}%`;
-        grid.style.rowGap = `${gutter / (H - 2 * inset) * 100}%`;
-        grid.style.inset = `${inset / H * 100}% ${inset / W * 100}%`;
-        if (grid.childElementCount !== rows * columns) {
-          grid.replaceChildren(...Array.from({ length: rows * columns }, () => document.createElement('span')));
-        }
+        renderStudioGrid(document.getElementById('layoutGrid'), W, H, state.grid);
       }
 
       function textFont(block) {
@@ -2295,7 +2213,7 @@
         for (let i = 0; i <= samples; i++) {
           const t = i / samples;
           const light = pylonImpulse(start + (end - start) * t, time);
-          gradient.addColorStop(t, motionColor(line.color, { light, dark: anim.dark }));
+          gradient.addColorStop(t, motionColor(line.color, { light }));
         }
         return gradient;
       }
@@ -2357,8 +2275,7 @@
           for (let i = 0; i < layer.items.length; i++) {
             const item = layer.items[i];
             if (item.ribbon) {
-              if (simulatorMotion) drawAquiferSimulator(ctx, item, progress, effect.contamination, time);
-              else drawRibbonCanvas(ctx, item, progress);
+              drawAquiferSimulator(ctx, item, progress, state.aquiferContamination, simulatorMotion ? time : null);
               continue;
             }
             const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion);
@@ -2458,6 +2375,15 @@
           }
         }
 
+        const aquifer = state.effects.find(effect => effect.id === 'falda');
+        const delta = aquifer.contamination - state.aquiferContamination;
+        if (delta) {
+          const step = dt * 62;
+          state.aquiferContamination = Math.abs(delta) <= step ? aquifer.contamination
+            : state.aquiferContamination + Math.sign(delta) * step;
+          needsRender ||= aquifer.active;
+        }
+
         if (needsRender) {
           renderCanvas(state.anim.progress);
           syncTimelineUI();
@@ -2531,7 +2457,12 @@
               const clipId = `${effectId}-ribbon-${itemIndex}`;
               parts.push(`    <defs><clipPath id="${clipId}"><path d="${ribbon.outline}"/></clipPath></defs>`);
               parts.push(`    <g${tf} clip-path="url(#${clipId})">`);
-              for (const band of ribbon.bands) parts.push(`      <path d="${band.d}" fill="${band.color}"/>`);
+              const bands = new Map();
+              for (const strip of ribbon.strips) {
+                const color = aquiferColor(strip.reach, state.aquiferContamination, null, item.order);
+                bands.set(color, (bands.get(color) ?? '') + strip.d);
+              }
+              for (const [color, d] of bands) parts.push(`      <path d="${d}" fill="${color}" opacity=".95"/>`);
               parts.push('    </g>');
               continue;
             }
@@ -2562,11 +2493,9 @@
                 parts.push(`    <polygon${tf} points="${pts}" fill="${item.color}"/>`);
                 break;
               }
-              case 'cross-dot': {
-                const arm = s * 0.46;
-                const [left, right, top, bottom] = item.crossArms || [arm, arm, arm, arm];
-                const sw = r(getSoilStrokeWidth(s));
-                parts.push(`    <path${tf} d="M${r(-left)},0 H${r(right)} M0,${r(-top)} V${r(bottom)}" stroke="${item.color}" stroke-width="${sw}" fill="none"/>`);
+              case 'field-grid': {
+                const { grid, stroke } = item.field;
+                parts.push(`    <path${tf} d="${grid}" fill="none" stroke="${item.color}" stroke-width="${r(stroke)}"/>`);
                 break;
               }
               case 'community-dot': {
@@ -2926,6 +2855,7 @@
               : eff.id === 'tralicci' ? 'Numero di ramificazioni'
                 : eff.id === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
                 : eff.id === 'comunita' ? 'Numero di persone e trasformazione dei pallini in stelle'
+                : eff.id === 'pressione-rete' ? 'Più intensità, meno case visibili'
                 : 'Ampiezza e dispersione sul foglio';
             let optionsControl = '';
             const selectClasses = 'flex-1 bg-[#F8F8F6] border border-[#D6D6D2] rounded px-1.5 py-1 text-[10px] font-mono-tech text-[#161616] focus:outline-none focus:border-[#161616]';
@@ -2939,6 +2869,16 @@
                   <span class="font-mono-tech text-[9px] uppercase text-[#666662] w-12 shrink-0">Logica</span>
                   <select data-id="${eff.id}" class="eff-logic ${selectClasses}">
                     ${options.map(option => `<option value="${option.id}" ${option.id === eff.logic ? 'selected' : ''}>${option.label}</option>`).join('')}
+                  </select>
+                </label>`;
+            }
+            if (eff.id === 'pressione-rete') {
+              optionsControl = `
+                <label class="flex items-center gap-2">
+                  <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Resa</span>
+                  <select class="house-style ${selectClasses}">
+                    <option value="house-outline" ${eff.shape === 'house-outline' ? 'selected' : ''}>Contorno</option>
+                    <option value="house-fill" ${eff.shape === 'house-fill' ? 'selected' : ''}>Pieno</option>
                   </select>
                 </label>`;
             }
@@ -2968,11 +2908,12 @@
                 </label>
               </div>
               <div class="${eff.active ? 'block' : 'hidden'} px-2.5 pb-2.5 pt-1 border-t border-[#ECECE8] space-y-2">
+                ${eff.intensity === undefined ? '' : `
                 <label class="flex items-center gap-2">
                   <span class="font-mono-tech text-[9px] uppercase text-[#666662] w-20 shrink-0">Intensità</span>
-                  <input type="range" min="0" max="200" value="${eff.intensity}" data-id="${eff.id}" data-parameter="intensity" title="${usesHouseLayout(eff) ? 'Condivisa da Pressione sulle case e Bollette' : intensityHint}" class="tech-slider eff-intensity flex-1 min-w-0" />
+                  <input type="range" min="0" max="200" value="${eff.intensity}" data-id="${eff.id}" data-parameter="intensity" title="${intensityHint}" class="tech-slider eff-intensity flex-1 min-w-0" />
                   <span class="font-mono-tech text-[10px] text-[#161616] w-7 text-right eff-int-val">${eff.intensity}</span>
-                </label>
+                </label>`}
                 ${optionsControl}
                 ${mixControl}
                 ${eff.mergeDots !== undefined ? `
@@ -3011,15 +2952,14 @@
             if (!eff) return;
             eff[parameter] = Number(e.target.value);
             e.target.nextElementSibling.textContent = parameterReadout(parameter, eff[parameter]);
-            if (usesHouseLayout(eff)) {
-              const other = state.effects.find(effect => usesHouseLayout(effect) && effect !== eff);
-              other[parameter] = eff[parameter];
-              const linkedInput = container.querySelector(`[data-id="${other.id}"][data-parameter="${parameter}"]`);
-              linkedInput.value = eff[parameter];
-              linkedInput.nextElementSibling.textContent = eff[parameter];
-            }
-            rebuildGeometry(eff.category);
+            if (parameter !== 'contamination') rebuildGeometry(eff.category);
           });
+        });
+
+        container.querySelector('.house-style').addEventListener('change', event => {
+          const effect = state.effects.find(e => e.id === 'pressione-rete');
+          effect.shape = event.target.value;
+          rebuildGeometry(effect.category);
         });
 
         container.querySelector('.heat-merge').addEventListener('change', (e) => {
@@ -3063,15 +3003,10 @@
         state.effects.forEach((eff, idx) => {
           eff.active = chosen.has(idx);
           eff.logic = eff.defaultLogic;
-          if (eff.active) {
+          if (eff.active && eff.intensity !== undefined) {
             eff.intensity = 45 + Math.floor(Math.random() * 45);
           }
         });
-        const activeHouse = state.effects.find(effect => usesHouseLayout(effect) && effect.active);
-        if (activeHouse) {
-          state.effects.filter(usesHouseLayout).forEach(effect => { effect.intensity = activeHouse.intensity; });
-        }
-
         renderEffectsPanel();
         regenerateComposition();
         showToast(`Mix generato: ${targetCount} effetti combinati`);
@@ -3370,28 +3305,45 @@
           rebuildGeometry();
         });
 
-        // Format presets
-        document.querySelectorAll('.format-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.format = btn.dataset.format;
-            document.querySelectorAll('.format-btn').forEach(b => {
-              const active = b.dataset.format === state.format;
-              b.className = active
-                ? 'format-btn px-2.5 py-2 rounded border border-[#161616] bg-[#161616] text-white text-left transition-colors cursor-pointer'
-                : 'format-btn px-2.5 py-2 rounded border border-[#D6D6D2] bg-white text-[#161616] hover:border-[#161616] text-left transition-colors cursor-pointer';
-              b.querySelector('div:last-child').className = active
-                ? 'font-mono-tech text-[10px] opacity-75'
-                : 'font-mono-tech text-[10px] text-[#666662]';
-            });
-            document.getElementById('sheetDimBadge').textContent = FORMATS[state.format].label;
-            fitSheetToStage();
-            updateGridPreview();
-            rebuildGeometry();
-          });
+        // Formati del foglio
+        const customButton = document.getElementById('customFormat');
+        const customWidth = document.getElementById('customWidth');
+        const customHeight = document.getElementById('customHeight');
+        const formatButtons = document.querySelectorAll('.format-btn');
+        function selectFormat(format) {
+          state.format = format;
+          for (const button of formatButtons) {
+            const active = button.dataset.format === format;
+            button.className = active
+              ? 'format-btn px-2.5 py-2 rounded border border-[#161616] bg-[#161616] text-white text-left transition-colors cursor-pointer'
+              : 'format-btn px-2.5 py-2 rounded border border-[#D6D6D2] bg-white text-[#161616] hover:border-[#161616] text-left transition-colors cursor-pointer';
+            button.querySelector('div:last-child').className = active
+              ? 'font-mono-tech text-[10px] opacity-75'
+              : 'font-mono-tech text-[10px] text-[#666662]';
+            button.setAttribute('aria-pressed', String(active));
+          }
+          customButton.setAttribute('aria-pressed', String(format === 'custom'));
+          document.getElementById('sheetDimBadge').textContent = FORMATS[format].label;
+          fitSheetToStage();
+          updateGridPreview();
+          rebuildGeometry();
+        }
+        for (const button of formatButtons) {
+          button.setAttribute('aria-pressed', String(button.dataset.format === state.format));
+          button.addEventListener('click', () => selectFormat(button.dataset.format));
+        }
+        customButton.addEventListener('click', () => {
+          const { width, height } = readStudioSize(customWidth, customHeight, FORMATS.custom);
+          customWidth.value = width;
+          customHeight.value = height;
+          FORMATS.custom = { width, height, label: `${width} × ${height} px` };
+          selectFormat('custom');
         });
 
         // Background presets
         document.querySelectorAll('.bg-btn').forEach(btn => {
+          const hex = STUDIO_BACKGROUNDS[btn.dataset.bg].hex;
+          if (hex) btn.firstElementChild.style.backgroundColor = hex;
           btn.addEventListener('click', () => {
             state.background = btn.dataset.bg;
             document.querySelectorAll('.bg-btn').forEach(b => {
