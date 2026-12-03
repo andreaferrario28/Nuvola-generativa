@@ -35,7 +35,7 @@
   <!-- Mobile Navigation Tabs (Visible only on screens < lg) -->
   <div class="lg:hidden flex border-b border-[#D6D6D2] bg-[#F8F8F6] shrink-0 font-mono-tech text-xs">
     <button data-mobile-tab="canvas" class="mobile-tab-btn flex-1 py-2.5 text-center font-semibold border-b-2 border-[#FF5D38] text-[#161616]">Foglio</button>
-    <button data-mobile-tab="effects" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">11 Effetti</button>
+    <button data-mobile-tab="effects" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">12 Effetti</button>
     <button data-mobile-tab="settings" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">Layout & Export</button>
   </div>
 
@@ -45,13 +45,13 @@
   <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
 
     <!-- ======================================================================
-         LEFT PANEL: 11 EFFECTS (4 CATEGORIES)
+         LEFT PANEL: 12 EFFECTS (4 CATEGORIES)
          ====================================================================== -->
     <aside id="panelEffects" class="hidden lg:flex flex-col w-full lg:w-[330px] xl:w-[350px] bg-[#F8F8F6] border-r border-[#D6D6D2] shrink-0 min-h-0">
       <div class="px-4 py-3 border-b border-[#D6D6D2] flex items-center justify-between bg-[#F1F1EF] shrink-0">
         <div>
           <h2 class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#161616]">Parametri e microgeometrie</h2>
-          <p id="activeCountLabel" class="font-mono-tech text-[10px] text-[#666662]">6 / 11 effetti attivi</p>
+          <p id="activeCountLabel" class="font-mono-tech text-[10px] text-[#666662]">6 / 12 effetti attivi</p>
         </div>
         <div class="flex items-center gap-1">
           <button id="btnAllOff" class="px-2 py-1 text-[10px] font-mono-tech uppercase border border-[#D6D6D2] bg-white hover:border-[#161616] rounded cursor-pointer">Reset</button>
@@ -121,7 +121,7 @@
       <div class="bg-[#F8F8F6] border-t border-[#D6D6D2] px-4 py-3 shrink-0">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <!-- Playback Buttons -->
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <button id="btnAnimIn" class="px-2.5 py-1.5 bg-[#161616] hover:bg-[#FF5D38] text-white rounded text-[11px] font-mono-tech uppercase tracking-wide transition-colors cursor-pointer">
               ▶ Ingresso (IN)
             </button>
@@ -130,6 +130,9 @@
             </button>
             <button id="btnAnimLoop" class="px-2.5 py-1.5 bg-white hover:bg-[#161616] hover:text-white text-[#161616] border border-[#D6D6D2] rounded text-[11px] font-mono-tech uppercase tracking-wide transition-colors cursor-pointer">
               ↻ Loop
+            </button>
+            <button type="button" id="btnAnimContinuous" aria-pressed="false" title="Avvia o metti in pausa il movimento a composizione visibile" class="px-2.5 py-1.5 bg-white hover:bg-[#161616] hover:text-white text-[#161616] border border-[#D6D6D2] rounded text-[11px] font-mono-tech uppercase tracking-wide transition-colors cursor-pointer aria-pressed:bg-[#161616] aria-pressed:text-white">
+              Movimento continuo
             </button>
           </div>
 

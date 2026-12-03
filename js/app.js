@@ -55,6 +55,19 @@
           iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="#00A6FF" stroke-width="2.6"/>'
         },
 
+        {
+          id: 'comunita',
+          name: 'Movimento della comunità',
+          category: 'economia',
+          color: '#006CA6',
+          shape: 'community-dot',
+          defaultLogic: 'community-scatter',
+          fixedLogic: true,
+          active: false,
+          intensity: 95,
+          iconSvg: '<circle cx="4" cy="8" r="2.6" fill="currentColor"/><path d="M11 3L12.2 6.4L16 7L13.1 9.2L13.8 13L11 10.8L8.2 13L8.9 9.2L6 7L9.8 6.4Z" fill="currentColor"/>'
+        },
+
         // AMBIENTE
         {
           id: 'consumo-suolo',
@@ -272,7 +285,7 @@
         move: { enabled: false, positions: new Map() },
         // Motion engine
         anim: {
-          mode: 'static',     // 'static' | 'in' | 'out' | 'loop'
+          mode: 'static',     // 'static' | 'in' | 'out' | 'loop' | 'continuous' | 'continuous-paused'
           style: 'simulator',
           motionTime: 0,
           speed: 1.0,
@@ -280,7 +293,8 @@
           phase: 'hold',      // for loop: 'in' | 'hold' | 'out' | 'pause'
           phaseTimer: 0,
           lastTime: 0,
-          isRecording: false
+          isRecording: false,
+          recordingEnd: null
         }
       };
 
@@ -425,6 +439,43 @@
         addPass(0, radius, opacity);
         if (level > 2) addPass(0.5, 0.5, opacity * (level - 2));
         return items;
+      }
+
+      function makeCommunity(effect, W, H, anchor, unit, rng) {
+        const level = effectLevel(effect.intensity);
+        const count = Math.round(scenarioValue([140, 170, 230, 320], level));
+        const worried = scenarioValue([0, .18, .45, .92], level);
+        const amplitude = scenarioValue([0, .35, .55, .94], level);
+        const centers = getClusterCenters(rng, 5, .16, anchor);
+        const span = Math.min(W, H);
+        return Array.from({ length: count }, (_, index) => {
+          const center = centers[index % centers.length];
+          const direction = rng() * Math.PI * 2;
+          const radius = Math.sqrt(rng()) * span * .105;
+          const rank = rng();
+          return {
+            shape: effect.shape, color: effect.color, size: unit * (.72 + rng() * .25),
+            x: clamp(center.x * W + Math.cos(direction) * radius, unit, W - unit),
+            y: clamp(center.y * H + Math.sin(direction) * radius * .65, unit, H - unit),
+            rot: rng() * Math.PI * 2, spike: amplitude * smoothMotion((worried - rank) / .16),
+            order: clamp(radius / (span * .105), 0, 1)
+          };
+        });
+      }
+
+      const COMMUNITY_ANGLES = Array.from({ length: 70 }, (_, i) => {
+        const turn = i / 70;
+        const point = n => 1 - Math.abs((turn * n % 1) * 2 - 1);
+        return { x: Math.cos(turn * Math.PI * 2), y: Math.sin(turn * Math.PI * 2), five: point(5), seven: point(7) };
+      });
+
+      function communityOutline(size, spike) {
+        const many = smoothMotion((spike - .6) / .4);
+        return COMMUNITY_ANGLES.map(({ x, y, five, seven }) => {
+          const star = five + (seven - five) * many;
+          const radius = size * .5 * (1 + spike * (.82 + .5 * star * star - 1));
+          return [x * radius, y * radius];
+        });
       }
 
       function makeHeatPattern(effect, W, H, origin, step, extent, seed, rng) {
@@ -637,6 +688,8 @@
           ];
           const pitch = baseUnit * 0.42;
           const width = minDim * (0.010 + intensity * 0.015);
+          const [sourceX, sourceY] = courses[0][3];
+          const source = { x: (sourceX - 0.5) * W, y: (sourceY - 0.5) * H };
           for (const [trace, course] of courses.entries()) {
             const bankSeed = subSeed + trace * 281;
             const phase = rng() * Math.PI * 2;
@@ -670,11 +723,20 @@
                 lower.push({ x: point.x + normalX * right, y: point.y + normalY * right });
               }
             }
-            const ribbon = createAquiferRibbon(upper, lower, pitch, effect.contamination, bankSeed);
+            const ribbon = createAquiferRibbon(upper, lower, pitch, source);
             items.push({
               shape: effect.shape, x: W / 2, y: H / 2, color, size: width,
               order: trace * 0.26, ribbon
             });
+          }
+          const strips = items.flatMap(item => item.ribbon.strips).sort((a, b) => a.distance - b.distance);
+          for (const [index, strip] of strips.entries()) strip.reach = (index + 0.5) / strips.length;
+          for (const { ribbon } of items) {
+            const strength = effect.contamination / 100;
+            const dirty = ribbon.strips.filter(strip => strip.reach <= strength);
+            const clean = ribbon.strips.filter(strip => strip.reach > strength);
+            ribbon.bands = [createAquiferBand('#7A400F', dirty), createAquiferBand('#1AC2CC', clean)]
+              .filter(band => band.d);
           }
         }
 
@@ -719,6 +781,10 @@
         // ------------------------------------------------------------------
         // 4. TESSELLATION (organic polygon filled with an orthogonal grid)
         // ------------------------------------------------------------------
+        else if (logic === 'community-scatter') {
+          return { items: makeCommunity(effect, W, H, focalPoint(.2), baseUnit, rng), lines };
+        }
+
         else if (logic === 'tessellation') {
           const anchor = focalPoint(0.35);
           const soil = effect.brownfield !== undefined;
@@ -1007,6 +1073,25 @@
             addNode(tip);
             usedRoots.add(root);
           }
+
+          // Alla massima intensità anche le nuove diramazioni possono fare da innesto.
+          const extra = Math.round(14 * Math.max(0, intensity - 1) ** 1.25);
+          const inset = nodeSize * 0.65;
+          const inside = point => point.x >= inset && point.x <= W - inset && point.y >= inset && point.y <= H - inset;
+          const candidates = edges.flatMap(({ b }) => inside(b) ? [b] : []);
+          for (let attempt = 0, created = 0; candidates.length && created < extra && attempt < extra * 90; attempt++) {
+            const root = candidates[Math.floor(rng() * candidates.length)];
+            const angle = rng() * Math.PI * 2;
+            const length = nodeSize * 1.8 + minDim * (0.025 + rng() * 0.095);
+            const tip = { x: root.x + Math.cos(angle) * length, y: root.y + Math.sin(angle) * length,
+              order: Math.min(0.99, Math.max(root.order, 0.56) + 0.05 + rng() * 0.14) };
+            if (!inside(tip) || edges.some(({ a, b }) => segmentsCross(root, tip, a, b))) continue;
+            if (items.some(node => Math.hypot(tip.x - node.x, tip.y - node.y) < nodeSize * 1.48)) continue;
+            addEdge(root, tip);
+            addNode(tip);
+            candidates.push(tip);
+            created++;
+          }
         }
 
         else if (logic === 'settlements') {
@@ -1280,6 +1365,13 @@
             return clamp(combined * (0.91 + grain * 0.28), 0, 1);
           };
           const cutoff = 0.035;
+          const noiseOrigin = noise2D(0, 0, subSeed);
+          const wavePhaseAt = (u, v) => {
+            const x = (u * dx - v * dy) / minDim, y = (u * dy + v * dx) / minDim;
+            const radius = Math.hypot(x, y);
+            const irregular = noise2D(x * 14, y * 14, subSeed) - noiseOrigin;
+            return (radius + 0.18 * irregular * smoothMotion(radius / 0.1)) * 55;
+          };
 
           const rows = Math.floor(limitV / gap);
           for (let row = -rows; row <= rows; row++) {
@@ -1304,7 +1396,8 @@
               const width = gap * (0.055 + level * 0.63);
               lines.push({
                 x1, y1, x2, y2, color, strokeWidth: width, opacity: 1, order: 1 - level,
-                acoustic: { start: levelAt(start, v), end: levelAt(end, v), seam, gap }
+                acoustic: { start: levelAt(start, v), end: levelAt(end, v), seam, gap,
+                  phases: [wavePhaseAt(start, v), wavePhaseAt((start + end) / 2, v), wavePhaseAt(end, v)] }
               });
             }
           }
@@ -1435,7 +1528,7 @@
         return inside;
       }
 
-      function createAquiferRibbon(upper, lower, pitch, contamination, seed) {
+      function createAquiferRibbon(upper, lower, pitch, source) {
         const points = upper.concat(lower.slice().reverse());
         const bounds = getPointBounds(points);
         const f = value => Number(value.toFixed(2));
@@ -1456,7 +1549,7 @@
             const width = block * 0.88;
             if (!ribbonIntersectsStrip(rowEdges, x, y, width, height)) continue;
             strips.push({
-              rank: hash2D(col, row, seed + 23), x, y, width, height,
+              distance: Math.hypot(x + width / 2 - source.x, y + height / 2 - source.y), x, y, width, height,
               d: `M${f(x)} ${f(y)}H${f(x + width)}V${f(y + height)}H${f(x)}Z`
             });
           }
@@ -1467,13 +1560,7 @@
           const dy = (upper[i].y + lower[i].y - upper[i - 1].y - lower[i - 1].y) / 2;
           distances.push(distances[i - 1] + Math.hypot(dx, dy));
         }
-        strips.sort((a, b) => a.rank - b.rank);
-        const cutoff = Math.round(strips.length * contamination / 100);
-        const bands = [
-          createAquiferBand('#7A400F', strips.slice(0, cutoff)),
-          createAquiferBand('#1AC2CC', strips.slice(cutoff))
-        ].filter(band => band.d);
-        return { outline, clip: new Path2D(outline), bands, upper, lower, distances };
+        return { outline, clip: new Path2D(outline), strips, upper, lower, distances };
       }
 
       function createAquiferBand(color, strips) {
@@ -1505,7 +1592,7 @@
         const renderOrderIds = [
           'calore', 'consumo-suolo', 'falda', 'rumore',
           'emissioni', 'valore-immobiliare', 'posti-di-lavoro',
-          'flora-fauna', 'pressione-rete', 'bollette', 'tralicci'
+          'flora-fauna', 'pressione-rete', 'bollette', 'tralicci', 'comunita'
         ];
 
         const houses = state.effects.find(effect => effect.id === HOUSE_LAYER_ID);
@@ -1633,6 +1720,16 @@
             anim.alpha = visibility === 0 ? 0 : 0.72 * visibility * emissionVisibility(item, level, time);
             break;
           }
+          case 'comunita': {
+            anim.spike = item.spike * smoothMotion((progress - .18) / .75);
+            const offset = item.glitchDelay * Math.PI * 2;
+            const phase = offset + time * .85;
+            const distance = item.size * (.35 + item.spike * .25);
+            const vibration = item.size * .12 * anim.spike ** 2;
+            anim.dx = Math.cos(phase) * distance + Math.sin(time * 47 + offset) * vibration;
+            anim.dy = Math.sin(phase * 1.27) * distance + Math.cos(time * 43 + offset * 1.7) * vibration;
+            break;
+          }
           case 'posti-di-lavoro':
           case 'flora-fauna': {
             const job = effect.id === 'posti-di-lavoro';
@@ -1667,8 +1764,16 @@
         return `rgb(${target.join(',')})`;
       }
 
-      function computeItemAnim(item, globalProgress, W, H, effect, time) {
-        if (state.anim.style === 'simulator') return simulatorItemAnim(item, globalProgress, effect, time);
+      function isContinuousMode() {
+        return state.anim.mode === 'continuous' || state.anim.mode === 'continuous-paused';
+      }
+
+      function usesSimulatorMotion() {
+        return state.anim.style === 'simulator' || isContinuousMode();
+      }
+
+      function computeItemAnim(item, globalProgress, W, H, effect, time, simulatorMotion = usesSimulatorMotion()) {
+        if (simulatorMotion) return simulatorItemAnim(item, globalProgress, effect, time);
         if (globalProgress >= 0.999) return { alpha: 1, scale: 1, dx: 0, dy: 0 };
         if (globalProgress <= 0.001) return { alpha: 0, scale: 0, dx: 0, dy: 0 };
 
@@ -1736,6 +1841,33 @@
          ====================================================================== */
 
       const canvas = document.getElementById('identityCanvas');
+
+      const AQUIFER_FRONT_COLORS = Array.from({ length: 13 }, (_, index) => {
+        const color = [26, 194, 204].map((value, channel) =>
+          Math.round(value + ([122, 64, 15][channel] - value) * index / 12));
+        return `rgb(${color.join(',')})`;
+      });
+
+      function drawAquiferSimulator(ctx, item, progress, contamination, time) {
+        if (progress <= 0) return;
+        const { clip, strips } = item.ribbon;
+        const strength = contamination / 100;
+        const wave = Math.sin(time * 0.8) * 0.035 * Math.sin(strength * Math.PI) * progress;
+        const front = strength * progress + wave;
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        if (item.rot) ctx.rotate(item.rot);
+        ctx.clip(clip);
+        ctx.globalAlpha = progress * 0.95;
+        for (const strip of strips) {
+          let dirt = smoothMotion((front - strip.reach + 0.0375) / 0.075);
+          if (!strength) dirt = 0;
+          else if (strength === 1 && progress >= 1) dirt = 1;
+          ctx.fillStyle = AQUIFER_FRONT_COLORS[Math.round(dirt * 12)];
+          ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
+        }
+        ctx.restore();
+      }
 
       function drawRibbonCanvas(ctx, item, progress) {
         const { clip, bands, upper, lower, distances } = item.ribbon;
@@ -1840,6 +1972,19 @@
             ctx.moveTo(-left, 0); ctx.lineTo(right, 0);
             ctx.moveTo(0, -top); ctx.lineTo(0, bottom);
             ctx.stroke();
+            break;
+          }
+          case 'community-dot': {
+            const spike = anim.spike ?? item.spike;
+            ctx.beginPath();
+            if (spike <= .001) ctx.arc(0, 0, s / 2, 0, Math.PI * 2);
+            else {
+              const points = communityOutline(s, spike);
+              ctx.moveTo(...points[0]);
+              for (const point of points.slice(1)) ctx.lineTo(...point);
+              ctx.closePath();
+            }
+            ctx.fill();
             break;
           }
           case 'job-circle': {
@@ -2104,20 +2249,22 @@
           { left: logo.x, right: logo.x + logo.width, top: logo.y, bottom: logo.y + logo.height });
       }
 
-      function drawAcousticHatch(ctx, line, progress) {
+      function drawAcousticHatch(ctx, line, progress, time) {
         if (progress === 0) return;
-        const { start, end, seam, gap } = line.acoustic;
+        const { start, end, seam, gap, phases } = line.acoustic;
         const coordinates = [
           { t: 0, level: start }, { t: 0.5, level: 1 - line.order }, { t: 1, level: end }
         ];
         const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
         const length = Math.hypot(dx, dy);
         const nx = -dy / length, ny = dx / length;
-        for (const point of coordinates) {
+        for (const [index, point] of coordinates.entries()) {
           const reach = 0.73 * (1 - point.level);
           const zone = smoothMotion((progress - reach) / 0.26);
-          point.halfWidth = gap * (0.055 + point.level * 0.63) * zone / 2;
-          point.alpha = smoothMotion(zone / 0.5);
+          const wave = Math.sin(phases[index] - time * 3.2);
+          const crest = smoothMotion((wave + 0.75) / 1.6);
+          point.halfWidth = gap * (0.055 + point.level * 0.63) * zone * (0.65 + 0.67 * crest) / 2;
+          point.alpha = smoothMotion(zone / 0.5) * (0.68 + 0.32 * crest);
           const along = (point.t * (length + 2 * seam) - seam) / length;
           point.x = line.x1 + dx * along;
           point.y = line.y1 + dy * along;
@@ -2144,8 +2291,8 @@
         ctx.restore();
       }
 
-      function getConnectorPaint(ctx, line, anim, time) {
-        if (state.anim.style !== 'simulator' || !line.motionSpan) {
+      function getConnectorPaint(ctx, line, anim, time, simulatorMotion) {
+        if (!simulatorMotion || !line.motionSpan) {
           return motionColor(line.color, anim);
         }
         const gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
@@ -2179,26 +2326,27 @@
         }
 
         const artwork = getTypographyArtwork(W, H);
+        const simulatorMotion = usesSimulatorMotion();
         // Draw all active layers
         state.layers.forEach((layer, effectId) => {
           const effect = state.effects.find(entry => entry.id === effectId);
           // 1. Connector lines (e.g. Tralicci vectors)
           for (let i = 0; i < layer.lines.length; i++) {
             const ln = layer.lines[i];
-            if (state.anim.style === 'simulator' && ln.acoustic) {
-              drawAcousticHatch(ctx, ln, progress);
+            if (simulatorMotion && ln.acoustic) {
+              drawAcousticHatch(ctx, ln, progress, time);
               continue;
             }
             const mid = {
               x: (ln.x1 + ln.x2) / 2, y: (ln.y1 + ln.y2) / 2,
               order: ln.order, glitchDelay: ln.glitchDelay
             };
-            const anim = computeItemAnim(mid, progress, W, H, effect, time);
+            const anim = computeItemAnim(mid, progress, W, H, effect, time, simulatorMotion);
             if (anim.alpha <= 0.01) continue;
 
             ctx.save();
             ctx.globalAlpha = anim.alpha * (ln.opacity ?? 0.85);
-            ctx.strokeStyle = getConnectorPaint(ctx, ln, anim, time);
+            ctx.strokeStyle = getConnectorPaint(ctx, ln, anim, time, simulatorMotion);
             ctx.lineWidth = ln.strokeWidth * (anim.strokeScale ?? 1);
             if (effectId === 'tralicci') ctx.setLineDash(getPylonDash(ln));
             ctx.beginPath();
@@ -2214,11 +2362,12 @@
           for (let i = 0; i < layer.items.length; i++) {
             const item = layer.items[i];
             if (item.ribbon) {
-              drawRibbonCanvas(ctx, item, progress);
+              if (simulatorMotion) drawAquiferSimulator(ctx, item, progress, effect.contamination, time);
+              else drawRibbonCanvas(ctx, item, progress);
               continue;
             }
             if (!fitsOutsideLogo(effectId, item, artwork.logo)) continue;
-            const anim = computeItemAnim(item, progress, W, H, effect, time);
+            const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion);
             drawShapeCanvas(ctx, item, anim);
           }
         });
@@ -2243,24 +2392,31 @@
         const pauseDur = 0.45 / speed;
 
         let needsRender = false;
-        const simulatorMotion = state.anim.style === 'simulator';
-        if (simulatorMotion && state.anim.mode !== 'static'
+        const simulatorMotion = usesSimulatorMotion();
+        if (simulatorMotion && state.anim.mode !== 'static' && state.anim.mode !== 'continuous-paused'
           && (state.anim.mode !== 'loop' || state.anim.phase !== 'pause')) {
           state.anim.motionTime += dt * speed;
         }
 
-        if (state.anim.mode === 'in') {
+        if (state.anim.mode === 'continuous') {
+          needsRender = true;
+          if (state.anim.recordingEnd !== null && state.anim.motionTime >= state.anim.recordingEnd) {
+            state.anim.motionTime = state.anim.recordingEnd;
+            finishVideoRecording();
+            needsRender = false;
+          }
+        } else if (state.anim.mode === 'in') {
           state.anim.progress = Math.min(1, state.anim.progress + dt / inDur);
           needsRender = true;
           if (state.anim.progress >= 1) {
-            state.anim.mode = 'static';
+            setAnimationMode('static');
             updateAnimStatusUI('COMPLETO');
           }
         } else if (state.anim.mode === 'out') {
           state.anim.progress = Math.max(0, state.anim.progress - dt / outDur);
           needsRender = true;
           if (state.anim.progress <= 0) {
-            state.anim.mode = 'static';
+            setAnimationMode('static');
             updateAnimStatusUI('USCITO');
           }
         } else if (state.anim.mode === 'loop') {
@@ -2306,6 +2462,11 @@
         }
 
         requestAnimationFrame(animTick);
+      }
+
+      function setAnimationMode(mode) {
+        state.anim.mode = mode;
+        document.getElementById('btnAnimContinuous').setAttribute('aria-pressed', String(mode === 'continuous'));
       }
 
       function syncTimelineUI() {
@@ -2397,6 +2558,14 @@
                 const [left, right, top, bottom] = item.crossArms || [arm, arm, arm, arm];
                 const sw = r(getSoilStrokeWidth(s));
                 parts.push(`    <path${tf} d="M${r(-left)},0 H${r(right)} M0,${r(-top)} V${r(bottom)}" stroke="${item.color}" stroke-width="${sw}" fill="none"/>`);
+                break;
+              }
+              case 'community-dot': {
+                if (item.spike <= .001) parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s / 2)}" fill="${item.color}"/>`);
+                else {
+                  const pts = communityOutline(s, item.spike).map(([x, y]) => `${r(x)},${r(y)}`).join(' ');
+                  parts.push(`    <polygon${tf} points="${pts}" fill="${item.color}"/>`);
+                }
                 break;
               }
               case 'job-circle':
@@ -2560,9 +2729,14 @@
         if (format) badge.lastChild.textContent = ' REC ' + format + '…';
       }
 
+      const CONTINUOUS_CLIP_SECONDS = 4.5;
+
       async function exportStudioAlpha() {
+        const continuous = isContinuousMode();
+        const previousMode = state.anim.mode;
+        const startTime = continuous ? state.anim.motionTime : 0;
         state.anim.isRecording = true;
-        state.anim.mode = 'static';
+        setAnimationMode(continuous ? 'continuous-paused' : 'static');
         showRecordingBadge('MOV');
         try {
           await loadAlphaExporter();
@@ -2574,9 +2748,10 @@
           const holdFrames = Math.ceil(1.2 * fps / speed);
           const outFrames = Math.ceil(1.5 * fps / speed);
           const { width, height } = FORMATS[state.format];
-          for (let index = 0; index <= inFrames + holdFrames + outFrames; index++) {
-            const progress = Math.min(1, index / inFrames, 1 - (index - inFrames - holdFrames) / outFrames);
-            renderCanvas(progress, output, [width, height], 'transparent', index * speed / fps);
+          const frameCount = continuous ? Math.ceil(CONTINUOUS_CLIP_SECONDS * fps / speed) : inFrames + holdFrames + outFrames + 1;
+          for (let index = 0; index < frameCount; index++) {
+            const progress = continuous ? 1 : Math.min(1, index / inFrames, 1 - (index - inFrames - holdFrames) / outFrames);
+            renderCanvas(progress, output, [width, height], 'transparent', startTime + index * speed / fps);
             frames.push(await encodeCanvasPng(output));
           }
           downloadBlob(createAlphaMovie(frames, width, height, fps), 'the-clouded-issue-motion-alpha.mov');
@@ -2585,6 +2760,7 @@
           showToast('Impossibile creare il MOV con trasparenza');
         } finally {
           state.anim.isRecording = false;
+          if (continuous) setAnimationMode(previousMode);
           showRecordingBadge();
         }
       }
@@ -2602,6 +2778,8 @@
           return;
         }
 
+        const continuous = isContinuousMode();
+        const restoreMode = continuous ? state.anim.mode : 'static';
         let stream;
         try {
           stream = canvas.captureStream(60);
@@ -2614,33 +2792,39 @@
           recorder.onerror = () => {
             mediaRecorder = null;
             stream.getTracks().forEach(track => track.stop());
-            resetVideoRecording();
+            resetVideoRecording(restoreMode);
             showToast('Registrazione ' + label + ' interrotta');
           };
           recorder.onstop = () => {
             stream.getTracks().forEach(track => track.stop());
             if (mediaRecorder !== recorder) return;
             mediaRecorder = null;
-            resetVideoRecording();
+            resetVideoRecording(restoreMode);
             if (chunks.length) {
               downloadBlob(new Blob(chunks, { type: recorder.mimeType || mimeType }), 'the-clouded-issue-motion.' + format);
-              showToast('Video ' + label + ' (IN → Sosta → OUT) esportato');
+              showToast(continuous ? 'Video con movimento continuo esportato' : 'Video ' + label + ' (IN → Sosta → OUT) esportato');
             } else {
               showToast('Registrazione ' + label + ' vuota');
             }
           };
 
-          state.anim.motionTime = 0;
-          renderCanvas(0);
+          if (!continuous) state.anim.motionTime = 0;
+          renderCanvas(continuous ? 1 : 0);
           recorder.start();
           mediaRecorder = recorder;
           state.anim.isRecording = true;
-          state.anim.mode = 'loop';
-          state.anim.phase = 'in';
-          state.anim.progress = 0;
-          state.anim.phaseTimer = 0;
+          if (continuous) {
+            setAnimationMode('continuous');
+            state.anim.recordingEnd = state.anim.motionTime + CONTINUOUS_CLIP_SECONDS;
+            updateAnimStatusUI('REC');
+          } else {
+            setAnimationMode('loop');
+            state.anim.phase = 'in';
+            state.anim.progress = 0;
+            state.anim.phaseTimer = 0;
+            updateAnimStatusUI('REC IN');
+          }
           showRecordingBadge(label);
-          updateAnimStatusUI('REC IN');
           showToast('Registrazione ' + label + ' avviata');
         } catch {
           stream?.getTracks().forEach(track => track.stop());
@@ -2649,18 +2833,20 @@
       }
 
       function finishVideoRecording() {
-        state.anim.mode = 'static';
-        renderCanvas(0);
+        const continuous = isContinuousMode();
+        setAnimationMode(continuous ? 'continuous-paused' : 'static');
+        renderCanvas(continuous ? 1 : 0);
         if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
       }
 
-      function resetVideoRecording() {
+      function resetVideoRecording(mode) {
         state.anim.isRecording = false;
-        state.anim.mode = 'static';
+        state.anim.recordingEnd = null;
+        setAnimationMode(mode);
         state.anim.progress = 1;
         renderCanvas(1);
         syncTimelineUI();
-        updateAnimStatusUI('COMPLETO');
+        updateAnimStatusUI(mode === 'continuous' ? 'MOVIMENTO' : mode === 'continuous-paused' ? 'PAUSA' : 'COMPLETO');
         showRecordingBadge();
       }
 
@@ -2730,6 +2916,7 @@
               ? 'Numero di pallini'
               : eff.id === 'tralicci' ? 'Numero di ramificazioni'
                 : eff.id === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
+                : eff.id === 'comunita' ? 'Numero di persone e trasformazione dei pallini in stelle'
                 : 'Ampiezza e dispersione sul foglio';
             let optionsControl = '';
             const selectClasses = 'flex-1 bg-[#F8F8F6] border border-[#D6D6D2] rounded px-1.5 py-1 text-[10px] font-mono-tech text-[#161616] focus:outline-none focus:border-[#161616]';
@@ -2937,9 +3124,11 @@
             position: state.move.positions.get(id) ?? { x: 0, y: 0 }
           };
           frame.classList.add('dragging-layer');
-          state.anim.mode = 'static';
+          if (!isContinuousMode()) {
+            setAnimationMode('static');
+            updateAnimStatusUI('MANUALE');
+          }
           state.anim.progress = 1;
-          updateAnimStatusUI('MANUALE');
           syncTimelineUI();
           schedulePreview();
         });
@@ -3209,7 +3398,8 @@
 
         // Motion Playback Controls
         document.getElementById('btnAnimIn').addEventListener('click', () => {
-          state.anim.mode = 'in';
+          if (state.anim.isRecording) return;
+          setAnimationMode('in');
           state.anim.motionTime = 0;
           state.anim.progress = 0;
           updateAnimStatusUI('INGRESSO');
@@ -3217,18 +3407,20 @@
         });
 
         document.getElementById('btnAnimOut').addEventListener('click', () => {
-          state.anim.mode = 'out';
+          if (state.anim.isRecording) return;
+          setAnimationMode('out');
           state.anim.progress = 1;
           updateAnimStatusUI('USCITA');
           renderCanvas(1);
         });
 
         document.getElementById('btnAnimLoop').addEventListener('click', () => {
+          if (state.anim.isRecording) return;
           if (state.anim.mode === 'loop') {
-            state.anim.mode = 'static';
+            setAnimationMode('static');
             updateAnimStatusUI('PAUSA');
           } else {
-            state.anim.mode = 'loop';
+            setAnimationMode('loop');
             state.anim.motionTime = 0;
             state.anim.phase = 'in';
             state.anim.progress = 0;
@@ -3236,12 +3428,27 @@
           }
         });
 
+        document.getElementById('btnAnimContinuous').addEventListener('click', () => {
+          if (state.anim.isRecording) return;
+          if (state.anim.mode === 'continuous') {
+            setAnimationMode('continuous-paused');
+            updateAnimStatusUI('PAUSA');
+            return;
+          }
+          setAnimationMode('continuous');
+          state.anim.progress = 1;
+          updateAnimStatusUI('MOVIMENTO');
+          syncTimelineUI();
+          renderCanvas(1);
+        });
+
         document.getElementById('animStyleSelect').addEventListener('change', (e) => {
           state.anim.style = e.target.value;
+          if (isContinuousMode() || state.anim.isRecording) return;
           state.anim.motionTime = 0;
           renderCanvas(state.anim.progress);
           if (state.anim.mode === 'static') {
-            state.anim.mode = 'in';
+            setAnimationMode('in');
             state.anim.progress = 0;
             updateAnimStatusUI('INGRESSO');
           }
@@ -3253,7 +3460,11 @@
         });
 
         document.getElementById('timelineScrubber').addEventListener('input', (e) => {
-          state.anim.mode = 'static';
+          if (state.anim.isRecording) {
+            syncTimelineUI();
+            return;
+          }
+          setAnimationMode('static');
           state.anim.progress = Number(e.target.value);
           updateAnimStatusUI('MANUALE');
           renderCanvas(state.anim.progress);
