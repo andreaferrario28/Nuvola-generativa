@@ -6,7 +6,10 @@
   <title>Logo animation — The Clouded Issue</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/logo-animation.css">
-  <script src="js/logo.js" defer></script>
+  <script src="js/studio-settings.js" defer></script>
+  <script src="js/logo-build/eiffel-glyphs.js" defer></script>
+  <script src="js/logo-build/eiffel-geometry.js" defer></script>
+  <script src="js/logo-build/logo-animation-core.js" defer></script>
   <script src="js/logo-animation.js" defer></script>
 </head>
 <body class="studio-page">
@@ -26,42 +29,151 @@
   <main class="logo-workspace">
     <section class="logo-settings" aria-labelledby="logo-heading">
       <h1 id="logo-heading">Logo animation</h1>
-      <fieldset class="logo-timings">
+
+      <div class="logo-mode" role="group" aria-label="Modalità">
+        <button type="button" id="logo-mode-static" aria-pressed="false">Statico</button>
+        <button type="button" id="logo-mode-animated" aria-pressed="true">Animato</button>
+      </div>
+
+      <fieldset class="logo-group">
+        <legend>Testo e disposizione</legend>
+        <div class="logo-field"><label for="logo-line-0">Riga 1</label><input type="text" id="logo-line-0" data-line="0" value="The"></div>
+        <div class="logo-field"><label for="logo-line-1">Riga 2</label><input type="text" id="logo-line-1" data-line="1" value="Clouded"></div>
+        <div class="logo-field"><label for="logo-line-2">Riga 3</label><input type="text" id="logo-line-2" data-line="2" value="Issue"></div>
+        <button type="button" class="logo-small" id="logo-reset-layout">Logo di riferimento</button>
+      </fieldset>
+
+      <fieldset class="logo-group">
+        <legend>Peso finale per riga</legend>
+        <div class="logo-field"><label for="logo-target-0" data-line-label="0">The</label><select id="logo-target-0" data-target="0"></select></div>
+        <div class="logo-field"><label for="logo-target-1" data-line-label="1">Clouded</label><select id="logo-target-1" data-target="1"></select></div>
+        <div class="logo-field"><label for="logo-target-2" data-line-label="2">Issue</label><select id="logo-target-2" data-target="2"></select></div>
+      </fieldset>
+
+      <fieldset class="logo-group">
+        <legend>Colore e formato</legend>
+        <div class="logo-field"><label for="logo-color">Logo</label><input type="color" id="logo-color" value="#ff3319"></div>
+        <div class="logo-field">
+          <label for="logo-background">Sfondo</label>
+          <select id="logo-background">
+            <option value="white">Bianco</option>
+            <option value="paper">Carta</option>
+            <option value="dark">Scuro</option>
+            <option value="transparent">Trasparente</option>
+            <option value="custom">Personalizzato</option>
+          </select>
+        </div>
+        <div class="logo-field" id="logo-background-color-field" hidden><label for="logo-background-color">Colore sfondo</label><input type="color" id="logo-background-color" value="#ffffff"></div>
+        <div class="logo-field">
+          <label for="logo-format">Formato</label>
+          <select id="logo-format">
+            <option value="1920x1080">1920 × 1080</option>
+            <option value="1080x1080">1080 × 1080</option>
+            <option value="1080x1350">1080 × 1350</option>
+            <option value="1080x1920">1080 × 1920</option>
+            <option value="3840x2160">3840 × 2160</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="logo-group logo-timings" data-animated>
         <legend>Durate</legend>
         <div class="logo-timing">
-          <div><label for="logo-intro-duration">Intro</label><output id="logo-intro-value" for="logo-intro-duration">2,4 s</output></div>
-          <input type="range" id="logo-intro-duration" min="0.5" max="6" step="0.1" value="2.4">
+          <div><label for="logo-intro-duration">Intro (costruzione)</label><output id="logo-intro-value" for="logo-intro-duration">1,6 s</output></div>
+          <input type="range" id="logo-intro-duration" data-param="build" min="0.3" max="6" step="0.1" value="1.6">
         </div>
         <div class="logo-timing">
-          <div><label for="logo-hold-duration">Sosta</label><output id="logo-hold-value" for="logo-hold-duration">1,0 s</output></div>
-          <input type="range" id="logo-hold-duration" min="0" max="4" step="0.1" value="1">
+          <div><label for="logo-step-duration">Tappa fra i pesi</label><output for="logo-step-duration">0,9 s</output></div>
+          <input type="range" id="logo-step-duration" data-param="step" min="0.2" max="3" step="0.05" value="0.9">
         </div>
         <div class="logo-timing">
-          <div><label for="logo-outro-duration">Outro</label><output id="logo-outro-value" for="logo-outro-duration">1,8 s</output></div>
-          <input type="range" id="logo-outro-duration" min="0.5" max="6" step="0.1" value="1.8">
+          <div><label for="logo-weight-hold">Sosta su ogni peso</label><output for="logo-weight-hold">0,35 s</output></div>
+          <input type="range" id="logo-weight-hold" data-param="hold" min="0" max="2" step="0.05" value="0.35">
         </div>
+        <div class="logo-timing">
+          <div><label for="logo-stagger">Sfasamento fra le lettere</label><output for="logo-stagger">0,8 s</output></div>
+          <input type="range" id="logo-stagger" data-param="stagger" min="0" max="3" step="0.05" value="0.8">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-hold-duration">Sosta (logo completo)</label><output id="logo-hold-value" for="logo-hold-duration">1,5 s</output></div>
+          <input type="range" id="logo-hold-duration" data-param="finalHold" min="0" max="6" step="0.1" value="1.5">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-outro-duration">Outro (smontaggio)</label><output id="logo-outro-value" for="logo-outro-duration">1,8 s</output></div>
+          <input type="range" id="logo-outro-duration" data-param="outro" min="0" max="6" step="0.1" value="1.8">
+        </div>
+      </fieldset>
+
+      <fieldset class="logo-group" data-animated>
+        <legend>Animazione</legend>
+        <div class="logo-field logo-field-wide">
+          <span class="logo-field-label">Pesi inclusi</span>
+          <div class="logo-checks" id="logo-weights"></div>
+        </div>
+        <div class="logo-field">
+          <label for="logo-build-mode">Costruzione</label>
+          <select id="logo-build-mode">
+            <option value="modules">Per moduli, dal basso</option>
+            <option value="triangles">Triangoli uno alla volta</option>
+          </select>
+        </div>
+        <div class="logo-field">
+          <label for="logo-order">Ordine</label>
+          <select id="logo-order">
+            <option value="ltr">Per lettera, da sinistra</option>
+            <option value="line">Per riga</option>
+            <option value="bottom">Dal basso</option>
+            <option value="center">Dal centro</option>
+            <option value="random">Casuale</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="logo-group logo-timings" data-animated>
+        <legend>Movimento</legend>
+        <div class="logo-timing">
+          <div><label for="logo-noise-amp">Ampiezza</label><output for="logo-noise-amp">1×</output></div>
+          <input type="range" id="logo-noise-amp" data-param="noiseAmp" min="0" max="3" step="0.05" value="1">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-noise-freq">Frequenza</label><output for="logo-noise-freq">0,45 Hz</output></div>
+          <input type="range" id="logo-noise-freq" data-param="noiseFreq" min="0.05" max="2" step="0.05" value="0.45">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-settle">Assestamento finale</label><output for="logo-settle">1×</output></div>
+          <input type="range" id="logo-settle" data-param="settle" min="0" max="2" step="0.1" value="1">
+        </div>
+        <div class="logo-field"><label for="logo-seed">Seed</label><input type="number" id="logo-seed" value="7" min="0" step="1"></div>
       </fieldset>
     </section>
 
     <section class="logo-output" aria-label="Anteprima del logo">
       <div class="logo-stage">
-        <div class="logo-frame">
+        <div class="logo-frame" id="logo-frame">
           <canvas id="logo-canvas" width="1920" height="1080" role="img" aria-label="Animazione del logo The Clouded Issue">
             <img src="Assets/logo.svg" alt="The Clouded Issue" width="3229" height="1915">
           </canvas>
         </div>
       </div>
-      <div class="logo-transport">
+      <div class="logo-transport" id="logo-transport">
         <div class="logo-playback" role="group" aria-label="Controlli di riproduzione">
           <button type="button" class="logo-primary" id="logo-play">Riproduci sequenza</button>
           <button type="button" id="logo-intro">Solo intro</button>
           <button type="button" id="logo-outro">Solo outro</button>
           <button type="button" id="logo-pause" disabled>Pausa</button>
+          <label class="logo-loop">Riproduzione
+            <select id="logo-playback">
+              <option value="once">Una volta</option>
+              <option value="loop">Loop</option>
+              <option value="pingpong">Andata e ritorno</option>
+            </select>
+          </label>
         </div>
         <div class="logo-timeline">
           <label for="logo-scrubber">Timeline</label>
-          <output id="logo-time" for="logo-scrubber" aria-live="off">2,40 / 5,20 s</output>
-          <input type="range" id="logo-scrubber" min="0" max="5.2" step="0.01" value="2.4">
+          <output id="logo-time" for="logo-scrubber" aria-live="off">0,00 / 0,00 s</output>
+          <input type="range" id="logo-scrubber" min="0" max="1" step="0.001" value="0">
+          <div class="logo-marks" id="logo-marks" aria-hidden="true"></div>
         </div>
         <p id="logo-status" role="status">Logo completo</p>
       </div>
