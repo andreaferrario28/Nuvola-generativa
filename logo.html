@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logo animation — The Clouded Issue</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/logo-animation.css">
+  <script src="js/logo.js" defer></script>
+  <script src="js/logo-animation.js" defer></script>
+</head>
+<body class="studio-page">
+  <header class="studio-header">
+    <a class="studio-brand" href="index.html">
+      <img src="Assets/logo.svg" width="3229" height="1915" alt="The Clouded Issue">
+      <span>Generative Identity</span>
+    </a>
+    <nav class="studio-nav" aria-label="Pagine dello studio">
+      <a href="index.html">Parametri</a>
+      <a href="testo.html">Testo</a>
+      <a href="video.html">Video</a>
+      <a href="logo.html" aria-current="page">Logo</a>
+    </nav>
+  </header>
+
+  <main class="logo-workspace">
+    <section class="logo-settings" aria-labelledby="logo-heading">
+      <h1 id="logo-heading">Logo animation</h1>
+      <fieldset class="logo-timings">
+        <legend>Durate</legend>
+        <div class="logo-timing">
+          <div><label for="logo-intro-duration">Intro</label><output id="logo-intro-value" for="logo-intro-duration">2,4 s</output></div>
+          <input type="range" id="logo-intro-duration" min="0.5" max="6" step="0.1" value="2.4">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-hold-duration">Sosta</label><output id="logo-hold-value" for="logo-hold-duration">1,0 s</output></div>
+          <input type="range" id="logo-hold-duration" min="0" max="4" step="0.1" value="1">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-outro-duration">Outro</label><output id="logo-outro-value" for="logo-outro-duration">1,8 s</output></div>
+          <input type="range" id="logo-outro-duration" min="0.5" max="6" step="0.1" value="1.8">
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="logo-output" aria-label="Anteprima del logo">
+      <div class="logo-stage">
+        <div class="logo-frame">
+          <canvas id="logo-canvas" width="1920" height="1080" role="img" aria-label="Animazione del logo The Clouded Issue">
+            <img src="Assets/logo.svg" alt="The Clouded Issue" width="3229" height="1915">
+          </canvas>
+        </div>
+      </div>
+      <div class="logo-transport">
+        <div class="logo-playback" role="group" aria-label="Controlli di riproduzione">
+          <button type="button" class="logo-primary" id="logo-play">Riproduci sequenza</button>
+          <button type="button" id="logo-intro">Solo intro</button>
+          <button type="button" id="logo-outro">Solo outro</button>
+          <button type="button" id="logo-pause" disabled>Pausa</button>
+        </div>
+        <div class="logo-timeline">
+          <label for="logo-scrubber">Timeline</label>
+          <output id="logo-time" for="logo-scrubber" aria-live="off">2,40 / 5,20 s</output>
+          <input type="range" id="logo-scrubber" min="0" max="5.2" step="0.01" value="2.4">
+        </div>
+        <p id="logo-status" role="status">Logo completo</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

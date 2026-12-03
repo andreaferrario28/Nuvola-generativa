@@ -285,9 +285,10 @@
         move: { enabled: false, positions: new Map() },
         // Motion engine
         anim: {
-          mode: 'static',     // 'static' | 'in' | 'out' | 'loop' | 'continuous' | 'continuous-paused'
+          mode: 'effects-preview',     // 'effects-preview' | 'static' | 'in' | 'out' | 'loop' | 'continuous' | 'continuous-paused'
           style: 'simulator',
           motionTime: 0,
+          previewTime: 0,
           speed: 1.0,
           progress: 1.0,      // 0..1
           phase: 'hold',      // for loop: 'in' | 'hold' | 'out' | 'pause'
@@ -488,8 +489,9 @@
           [0.39, -0.30, 0.63, 0.46, 0.85],
           [0.63, 0.30, 0.50, 0.34, 0.58],
           [-0.53, 0.49, 0.34, 0.28, 0.47]
-        ].map(([x, y, w, h, strength]) => ({
-          x: x + (rng() - 0.5) * 0.25, y: y + (rng() - 0.5) * 0.25, w, h, strength
+        ].map(([x, y, w, h, strength], index) => ({
+          x: x + (rng() - 0.5) * 0.25, y: y + (rng() - 0.5) * 0.25, w, h, strength,
+          delay: .16 * hash2D(index, 43, seed)
         }));
         const merging = effect.mergeDots ? smoothMotion((effect.intensity / 100 - 0.32) / 0.68) : 0;
         const span = extent * 1.65;
@@ -505,10 +507,13 @@
               const warpU = u + (fbm2D(u * 3.2 + 8, v * 3.2, seed) - 0.5) * 0.55;
               const warpV = v + (fbm2D(u * 3.2, v * 3.2 + 7, seed + 31) - 0.5) * 0.5;
               const grain = fbm2D(u * 7.2 + 4, v * 7.2 + 9, seed + 17);
-              let heat = 0;
+              let heat = 0, delay = 0;
               for (const lobe of lobes) {
-                const d = ((warpU - lobe.x) / lobe.w) ** 2 + ((warpV - lobe.y) / lobe.h) ** 2;
-                heat = Math.max(heat, (1 - d) * lobe.strength);
+                const warmth = heatPocketValue(warpU, warpV, lobe);
+                if (warmth > heat) {
+                  heat = warmth;
+                  delay = lobe.delay;
+                }
               }
               if (heat <= 0.03) continue;
               heat = clamp(heat + (grain - 0.5) * 0.38, 0, 1);
@@ -521,11 +526,16 @@
               const size = step * diameter * (offset ? 0.40 : 1) / (2 * HALFTONE_RADIUS_RATIO);
               if (size < 0.42) continue;
               items.push({ shape: effect.shape, x, y, size, w: size, h: size, color: effect.color,
-                heatPhase: grain * 6, order: clamp(1 - heat + (grain - 0.5) * 0.12, 0, 1) });
+                order: clamp((1 - heat) * .79 + delay + (grain - .5) * .19, 0, 1) });
             }
           }
         }
         return items;
+      }
+
+      function heatPocketValue(u, v, pocket) {
+        const d = ((u - pocket.x) / pocket.w) ** 2 + ((v - pocket.y) / pocket.h) ** 2;
+        return (1 - d) * pocket.strength;
       }
 
       function getClusterCenters(rng, count, spread, focal) {
@@ -1636,6 +1646,7 @@
         }
 
         document.getElementById('particleCountBadge').textContent = `${total} geometrie`;
+        if (state.anim.mode === 'effects-preview') updateEffectsPreviewStatus();
         renderCanvas(state.anim.progress);
       }
 
@@ -1707,13 +1718,9 @@
         if (!alpha) return anim;
 
         switch (effect.id) {
-          case 'calore': {
-            const heat = smoothMotion((progress - 0.84 * rank - 0.03 * (item.heatPhase / 6)) / 0.13);
-            const swell = 0.5 + 0.5 * Math.sin(time * 0.35 + item.heatPhase);
-            anim.alpha = heat > 0.048 ? 0.95 : 0;
-            anim.scale = heat * (0.82 + 0.2 * swell);
+          case 'calore':
+            anim.alpha = progress > 0.87 * rank + .024 ? 0.95 : 0;
             break;
-          }
           case 'emissioni': {
             const level = effectLevel(effect.intensity);
             const visibility = Math.min(1, progress * 2) * Math.min(1, progress * level * 2);
@@ -1858,7 +1865,7 @@
         ctx.translate(item.x, item.y);
         if (item.rot) ctx.rotate(item.rot);
         ctx.clip(clip);
-        ctx.globalAlpha = progress * 0.95;
+        ctx.globalAlpha = 0.95;
         for (const strip of strips) {
           let dirt = smoothMotion((front - strip.reach + 0.0375) / 0.075);
           if (!strength) dirt = 0;
@@ -2236,19 +2243,6 @@
         ctx.restore();
       }
 
-      function fitsOutsideLogo(effectId, item, logo) {
-        if (!logo || (effectId !== 'calore' && effectId !== 'valore-immobiliare')) return true;
-        const { x, y, rot = 0 } = item;
-        const radius = item.size * HALFTONE_RADIUS_RATIO;
-        const diamondExtent = 0.44 + (item.motifStroke ?? 0) / Math.SQRT2;
-        const hw = effectId === 'calore' ? radius
-          : (Math.abs(Math.cos(rot)) * item.w + Math.abs(Math.sin(rot)) * item.h) * diamondExtent;
-        const hh = effectId === 'calore' ? radius
-          : (Math.abs(Math.sin(rot)) * item.w + Math.abs(Math.cos(rot)) * item.h) * diamondExtent;
-        return !intersects({ left: x - hw, right: x + hw, top: y - hh, bottom: y + hh },
-          { left: logo.x, right: logo.x + logo.width, top: logo.y, bottom: logo.y + logo.height });
-      }
-
       function drawAcousticHatch(ctx, line, progress, time) {
         if (progress === 0) return;
         const { start, end, seam, gap, phases } = line.acoustic;
@@ -2261,10 +2255,10 @@
         for (const [index, point] of coordinates.entries()) {
           const reach = 0.73 * (1 - point.level);
           const zone = smoothMotion((progress - reach) / 0.26);
-          const wave = Math.sin(phases[index] - time * 3.2);
+          const wave = Math.sin(phases[index] - time * 1.4);
           const crest = smoothMotion((wave + 0.75) / 1.6);
-          point.halfWidth = gap * (0.055 + point.level * 0.63) * zone * (0.65 + 0.67 * crest) / 2;
-          point.alpha = smoothMotion(zone / 0.5) * (0.68 + 0.32 * crest);
+          point.halfWidth = gap * (0.055 + point.level * 0.63) * zone * (0.75 + 0.49 * crest) / 2;
+          point.alpha = smoothMotion(zone / 0.5) * (0.79 + 0.21 * crest);
           const along = (point.t * (length + 2 * seam) - seam) / length;
           point.x = line.x1 + dx * along;
           point.y = line.y1 + dy * along;
@@ -2327,14 +2321,15 @@
 
         const artwork = getTypographyArtwork(W, H);
         const simulatorMotion = usesSimulatorMotion();
+        const effectsPreview = state.anim.mode === 'effects-preview';
         // Draw all active layers
         state.layers.forEach((layer, effectId) => {
           const effect = state.effects.find(entry => entry.id === effectId);
           // 1. Connector lines (e.g. Tralicci vectors)
           for (let i = 0; i < layer.lines.length; i++) {
             const ln = layer.lines[i];
-            if (simulatorMotion && ln.acoustic) {
-              drawAcousticHatch(ctx, ln, progress, time);
+            if ((simulatorMotion || effectsPreview) && ln.acoustic) {
+              drawAcousticHatch(ctx, ln, progress, effectsPreview ? state.anim.previewTime : time);
               continue;
             }
             const mid = {
@@ -2366,7 +2361,6 @@
               else drawRibbonCanvas(ctx, item, progress);
               continue;
             }
-            if (!fitsOutsideLogo(effectId, item, artwork.logo)) continue;
             const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion);
             drawShapeCanvas(ctx, item, anim);
           }
@@ -2394,11 +2388,18 @@
         let needsRender = false;
         const simulatorMotion = usesSimulatorMotion();
         if (simulatorMotion && state.anim.mode !== 'static' && state.anim.mode !== 'continuous-paused'
+          && state.anim.mode !== 'effects-preview'
           && (state.anim.mode !== 'loop' || state.anim.phase !== 'pause')) {
           state.anim.motionTime += dt * speed;
         }
 
-        if (state.anim.mode === 'continuous') {
+        if (state.anim.mode === 'effects-preview') {
+          if (hasAnimatedPreview()) {
+            const before = state.anim.previewTime;
+            state.anim.previewTime += dt * speed;
+            needsRender = Math.floor(before * 30) !== Math.floor(state.anim.previewTime * 30);
+          }
+        } else if (state.anim.mode === 'continuous') {
           needsRender = true;
           if (state.anim.recordingEnd !== null && state.anim.motionTime >= state.anim.recordingEnd) {
             state.anim.motionTime = state.anim.recordingEnd;
@@ -2409,8 +2410,9 @@
           state.anim.progress = Math.min(1, state.anim.progress + dt / inDur);
           needsRender = true;
           if (state.anim.progress >= 1) {
-            setAnimationMode('static');
-            updateAnimStatusUI('COMPLETO');
+            state.anim.previewTime = state.anim.motionTime;
+            setAnimationMode('effects-preview');
+            updateEffectsPreviewStatus();
           }
         } else if (state.anim.mode === 'out') {
           state.anim.progress = Math.max(0, state.anim.progress - dt / outDur);
@@ -2480,6 +2482,14 @@
         document.getElementById('animStatusLabel').textContent = label;
       }
 
+      function hasAnimatedPreview() {
+        return Boolean(state.layers.get('rumore')?.lines.length);
+      }
+
+      function updateEffectsPreviewStatus() {
+        updateAnimStatusUI(hasAnimatedPreview() ? 'ANTEPRIMA' : 'STATICO');
+      }
+
       /* ======================================================================
          10. EXPORT ENGINE: LAYERED SVG, HIGH-RES PNG, WEBM VIDEO
          ====================================================================== */
@@ -2512,7 +2522,6 @@
 
           // Micro-geometries
           for (const [itemIndex, item] of layer.items.entries()) {
-            if (!fitsOutsideLogo(effectId, item, artwork.logo)) continue;
             const s = item.size;
             const rotDeg = item.rot ? r(item.rot * 180 / Math.PI) : 0;
             const transform = `translate(${r(item.x)},${r(item.y)})${rotDeg ? ` rotate(${rotDeg})` : ''}`;
@@ -3435,6 +3444,7 @@
             updateAnimStatusUI('PAUSA');
             return;
           }
+          if (state.anim.mode === 'effects-preview') state.anim.motionTime = state.anim.previewTime;
           setAnimationMode('continuous');
           state.anim.progress = 1;
           updateAnimStatusUI('MOVIMENTO');
@@ -3447,7 +3457,7 @@
           if (isContinuousMode() || state.anim.isRecording) return;
           state.anim.motionTime = 0;
           renderCanvas(state.anim.progress);
-          if (state.anim.mode === 'static') {
+          if (state.anim.mode === 'static' || state.anim.mode === 'effects-preview') {
             setAnimationMode('in');
             state.anim.progress = 0;
             updateAnimStatusUI('INGRESSO');

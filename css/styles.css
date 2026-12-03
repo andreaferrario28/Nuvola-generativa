@@ -87,7 +87,7 @@
 
     .studio-nav {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: .25rem;
       padding: .25rem;
       border: 1px solid var(--border);
@@ -131,6 +131,10 @@
 
       .studio-brand {
         align-self: flex-start;
+      }
+
+      .studio-nav a {
+        padding-inline: .35rem;
       }
     }
 
