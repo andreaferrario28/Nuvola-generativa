@@ -6,7 +6,8 @@ Servono solo due pesi:
   - Level Air: il reticolo di base. I pesi 03, 02 e 01 sono lo stesso reticolo con le aste
     ispessite di una quantità costante; lo script la misura confrontando i triangoli di Air
     con quelli dei pesi veri e la salva in `thickness`.
-  - Light: il peso pieno finale.
+  - Regular: il peso pieno finale (chiave `full`). Ha le aste larghe quanto il contorno dei
+    pesi Level, quindi il passaggio dal reticolo al pieno cambia poco la lettera.
 
 Uso (richiede fontTools: pip install fonttools):
     python3 tools/estrai-glifi.py
@@ -25,6 +26,7 @@ OUT = os.path.join(ROOT, 'js', 'logo-build', 'eiffel-glyphs.js')
 CHARS = ('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
          ' .,;:!?\'’-&àèéìòùÀÈÉÌÒÙ')
 MEASURED = {'03': 'Level03', '02': 'Level02', '01': 'Level01'}
+FULL = 'Regular'                     # peso pieno finale
 
 
 def load(name):
@@ -150,12 +152,12 @@ def main():
         'note': 'Generato da tools/estrai-glifi.py. Font trial bvh type: vedi www.bvhtype.com/legal.',
         'thickness': thickness,
         'air': export_font(air, 'Level Air'),
-        'light': export_font(load('Light'), 'Light'),
+        'full': export_font(load(FULL), FULL),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as f:
         f.write('// File generato da tools/estrai-glifi.py: non modificare a mano.\n')
-        f.write('// Contorni di BVH Eiffel Trial (Level Air e Light). Font trial: vedi www.bvhtype.com/legal.\n')
+        f.write('// Contorni di BVH Eiffel Trial (Level Air e Regular). Font trial: vedi www.bvhtype.com/legal.\n')
         f.write('const EIFFEL_GLYPHS = ')
         json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
         f.write(';\n')

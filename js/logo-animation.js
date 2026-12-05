@@ -11,7 +11,7 @@
   const frameBox = $('logo-frame');
   const scrubber = $('logo-scrubber');
   const pauseButton = $('logo-pause');
-  const WEIGHT_NAMES = ['Air', '03', '02', '01', 'Light'];
+  const WEIGHT_NAMES = ['Air', '03', '02', '01', 'Regular'];
   const numberFormat = digits => new Intl.NumberFormat('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const timeFormat = numberFormat(2);
 

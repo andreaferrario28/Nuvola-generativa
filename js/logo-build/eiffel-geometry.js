@@ -8,22 +8,23 @@
 //     quantità costante d su ogni lato (0,7 / 3,1 / 5,5 unità su 2400 per em).
 //     Ogni contorno si sposta quindi di d verso il vuoto: il contorno esterno si allarga,
 //     i triangoli-buco si restringono (per un triangolo è un'omotetia attorno all'incentro).
-//   - Light è un disegno diverso (ingombro e proporzioni proprie): nel passaggio 01 → Light
+//   - Il peso pieno finale è Regular (chiave `full` nei dati): ha le aste larghe quanto il
+//     contorno dei pesi Level, ma maiuscole e ascendenti più basse. Nel passaggio 01 → Regular
 //     i triangoli del reticolo si chiudono (scala → 0 attorno al loro centro), il contorno
-//     esterno e i contro-forma (pancia di d, o, e) si trasformano in quelli di Light per
+//     esterno e i contro-forma (pancia di d, o, e) si trasformano in quelli di Regular per
 //     ricampionamento, e l'animazione chiude con una breve dissolvenza verso il glifo vero.
 //
 // Coordinate: unità del font Level (2400 per em), asse y verso l'alto, origine sulla
-// linea di base. Light (1200 per em) viene riportato alla stessa scala.
+// linea di base. Regular (1200 per em) viene riportato alla stessa scala.
 const EiffelGeometry = (() => {
   'use strict';
 
   const DATA = EIFFEL_GLYPHS;
   const UNITS = DATA.air.upm;                       // unità di riferimento per em
-  const LIGHT_SCALE = UNITS / DATA.light.upm;        // Light → unità Level
+  const FULL_SCALE = UNITS / DATA.full.upm;        // Regular → unità Level
 
   // Pesi in ordine, dal più leggero al pieno. `level` è la posizione continua.
-  const WEIGHTS = ['Air', '03', '02', '01', 'Light'];
+  const WEIGHTS = ['Air', '03', '02', '01', 'Regular'];
   const THICKNESS = WEIGHTS.slice(0, 4).map(w => DATA.thickness[w]);
 
   /* ---------- Lettura dei tracciati ---------- */
@@ -189,11 +190,11 @@ const EiffelGeometry = (() => {
       if (area > 0) outers.push({ pts, area });
       else holes.push({ pts, area, center: holeCenter(pts), inradius: 2 * Math.abs(area) / perimeter(pts) });
     }
-    // I contro-forma (la pancia di d, o, e…) esistono anche in Light: non vanno chiusi.
-    // Per ogni contro-forma di Light si marca il buco di Air più grande che ne contiene il centro.
-    const light = lightGlyph(ch);
-    if (light) {
-      for (const pts of light.contours) {
+    // I contro-forma (la pancia di d, o, e…) esistono anche in Regular: non vanno chiusi.
+    // Per ogni contro-forma di Regular si marca il buco di Air più grande che ne contiene il centro.
+    const full = fullGlyph(ch);
+    if (full) {
+      for (const pts of full.contours) {
         if (signedArea(pts) >= 0) continue;
         const c = areaCentroid(pts);
         const host = holes.filter(h => pointInPolygon(c, h.pts)).sort((a, b) => a.area - b.area)[0];
@@ -214,36 +215,36 @@ const EiffelGeometry = (() => {
     return inside;
   }
 
-  // Glifo Light riportato in unità Level.
-  function lightGlyph(ch) {
-    const key = 'light:' + ch;
+  // Glifo Regular riportato in unità Level.
+  function fullGlyph(ch) {
+    const key = 'full:' + ch;
     if (cache.has(key)) return cache.get(key);
-    const raw = DATA.light.glyphs[ch];
+    const raw = DATA.full.glyphs[ch];
     if (!raw) return null;
-    const contours = flattenPath(raw.d, 5).map(c => c.map(([x, y]) => [x * LIGHT_SCALE, y * LIGHT_SCALE]));
-    const glyph = { ch, adv: raw.adv * LIGHT_SCALE, contours, bounds: bounds(contours) };
+    const contours = flattenPath(raw.d, 5).map(c => c.map(([x, y]) => [x * FULL_SCALE, y * FULL_SCALE]));
+    const glyph = { ch, adv: raw.adv * FULL_SCALE, contours, bounds: bounds(contours) };
     cache.set(key, glyph);
     return glyph;
   }
 
   /* ---------- Peso continuo ---------- */
 
-  // level: 0 = Air, 1 = 03, 2 = 02, 3 = 01, 4 = Light (valori intermedi ammessi).
+  // level: 0 = Air, 1 = 03, 2 = 02, 3 = 01, 4 = Regular (valori intermedi ammessi).
   function thicknessAt(level) {
     const l = Math.max(0, Math.min(3, level));
     const i = Math.min(2, Math.floor(l));
     return THICKNESS[i] + (THICKNESS[i + 1] - THICKNESS[i]) * (l - i);
   }
 
-  // Avanzamento nel tratto 01 → Light (0 fino a 01, 1 su Light).
+  // Avanzamento nel tratto 01 → Regular (0 fino a 01, 1 su Regular).
   function closingAt(level) {
     return Math.max(0, Math.min(1, level - 3));
   }
 
-  // Mappa l'ingombro del glifo Level verso quello di Light (t = 0…1).
-  function morphToLight(air, light, t) {
-    if (!t || !light) return p => p;
-    const a = air.bounds, b = light.bounds;
+  // Mappa l'ingombro del glifo Level verso quello di Regular (t = 0…1).
+  function morphToFull(air, full, t) {
+    if (!t || !full) return p => p;
+    const a = air.bounds, b = full.bounds;
     const lerp = (u, v) => u + (v - u) * t;
     const tx0 = lerp(a.x0, b.x0), tx1 = lerp(a.x1, b.x1);
     const ty0 = lerp(a.y0, b.y0), ty1 = lerp(a.y1, b.y1);
@@ -251,7 +252,7 @@ const EiffelGeometry = (() => {
     return ([x, y]) => [tx0 + (x - a.x0) * sx, ty0 + (y - a.y0) * sy];
   }
 
-  /* ---------- Morph 01 → Light ---------- */
+  /* ---------- Morph 01 → Regular ---------- */
 
   // Ricampiona un contorno chiuso in n punti equidistanti lungo il perimetro.
   function resample(pts, n) {
@@ -289,15 +290,15 @@ const EiffelGeometry = (() => {
     return { from: a, to: a.map((_, i) => b[(i + best) % n]) };
   }
 
-  // Abbina (una sola volta per glifo) contorni esterni e contro-forma di 01 ai contorni di Light.
-  function lightMorphs(air) {
+  // Abbina (una sola volta per glifo) contorni esterni e contro-forma di 01 ai contorni di Regular.
+  function fullMorphs(air) {
     if (air.morphs !== undefined) return air.morphs;
-    const light = lightGlyph(air.ch);
+    const full = fullGlyph(air.ch);
     air.morphs = null;
-    if (!light) return null;
+    if (!full) return null;
     const d = THICKNESS[3];
-    const lightOuters = light.contours.filter(c => signedArea(c) > 0);
-    const lightCounters = light.contours.filter(c => signedArea(c) < 0);
+    const fullOuters = full.contours.filter(c => signedArea(c) > 0);
+    const fullCounters = full.contours.filter(c => signedArea(c) < 0);
     const nearest = (pts, list) => {
       const c = areaCentroid(pts);
       return list.map(l => ({ l, dist: Math.hypot(...areaCentroid(l).map((v, i) => v - c[i])) }))
@@ -305,14 +306,14 @@ const EiffelGeometry = (() => {
     };
     const outers = air.outers.map(o => {
       const src = offsetContour(o.pts, d);
-      const dst = air.outers.length === lightOuters.length ? nearest(src, lightOuters) : null;
+      const dst = air.outers.length === fullOuters.length ? nearest(src, fullOuters) : null;
       return src && dst ? morphPair(src, dst) : null;
     });
     const counters = new Map();
     for (const h of air.holes) {
       if (!h.counter) continue;
       const src = offsetContour(h.pts, d);
-      const dst = nearest(h.pts, lightCounters);
+      const dst = nearest(h.pts, fullCounters);
       if (src && dst) counters.set(h, morphPair(src, dst));
     }
     air.morphs = { outers, counters };
@@ -334,13 +335,13 @@ const EiffelGeometry = (() => {
     if (!air) return { outers: [], holes: [], holeIndex: [], contours: [], adv: (DATA.air.glyphs[' ']?.adv) || UNITS / 4, bounds: null };
     const d = thicknessAt(level);
     const close = closingAt(level);
-    const light = close ? lightGlyph(ch) : null;
-    const morph = morphToLight(air, light, close);
-    const morphs = close ? lightMorphs(air) : null;
+    const full = close ? fullGlyph(ch) : null;
+    const morph = morphToFull(air, full, close);
+    const morphs = close ? fullMorphs(air) : null;
     const outers = [], holes = [], holeIndex = [];
 
     air.outers.forEach((o, i) => {
-      // Contorno esterno: morph vero verso Light se abbinato, altrimenti adattamento dell'ingombro.
+      // Contorno esterno: morph vero verso Regular se abbinato, altrimenti adattamento dell'ingombro.
       let pts = morphs?.outers[i] ? lerpContour(morphs.outers[i], close) : offsetContour(o.pts, d)?.map(morph);
       if (pts && options.outerTransform) pts = options.outerTransform(pts);
       if (pts) outers.push(pts);
@@ -353,7 +354,7 @@ const EiffelGeometry = (() => {
       } else {
         pts = offsetContour(hole.pts, d);
         if (!pts) return;
-        // Nel tratto 01 → Light si chiudono i triangoli del reticolo; i contro-forma restano.
+        // Nel tratto 01 → Regular si chiudono i triangoli del reticolo; i contro-forma restano.
         if (close && !hole.counter) {
           if (close >= 1) return;
           pts = scaleAbout(pts, hole.center, 1 - close);
@@ -366,14 +367,14 @@ const EiffelGeometry = (() => {
       holeIndex.push(index);
     });
 
-    const adv = light ? air.adv + (light.adv - air.adv) * close : air.adv;
+    const adv = full ? air.adv + (full.adv - air.adv) * close : air.adv;
     return { outers, holes, holeIndex, contours: outers.concat(holes), adv, bounds: air.bounds };
   }
 
-  // Contorni reali di Light (per la dissolvenza finale e per il peso statico).
-  function lightShape(ch) {
-    const g = lightGlyph(ch);
-    return g ? { contours: g.contours, adv: g.adv } : { contours: [], adv: DATA.light.glyphs[' ']?.adv * LIGHT_SCALE || UNITS / 4 };
+  // Contorni reali di Regular (per la dissolvenza finale e per il peso statico).
+  function fullShape(ch) {
+    const g = fullGlyph(ch);
+    return g ? { contours: g.contours, adv: g.adv } : { contours: [], adv: DATA.full.glyphs[' ']?.adv * FULL_SCALE || UNITS / 4 };
   }
 
   /* ---------- Disegno ---------- */
@@ -395,9 +396,9 @@ const EiffelGeometry = (() => {
   }
 
   return {
-    UNITS, WEIGHTS, THICKNESS, LIGHT_SCALE, metrics: { air: DATA.air, light: DATA.light },
+    UNITS, WEIGHTS, THICKNESS, FULL_SCALE, metrics: { air: DATA.air, full: DATA.full },
     flattenPath, signedArea, offsetContour, scaleAbout,
-    airGlyph, lightGlyph, thicknessAt, closingAt, shapeAt, lightShape,
+    airGlyph, fullGlyph, thicknessAt, closingAt, shapeAt, fullShape,
     traceContours, contoursToSVG
   };
 })();

@@ -1,6 +1,6 @@
 // Motore dell'animazione "costruzione" del logo The Clouded Issue.
 //
-// Il testo nasce in Level Air, si costruisce, e passa per 03, 02, 01 fino a Light
+// Il testo nasce in Level Air, si costruisce, e passa per 03, 02, 01 fino a Regular
 // (o al peso finale scelto per ogni parola). Le architetture interne oscillano finché
 // la struttura è leggera e si assestano man mano che si ispessisce.
 //
@@ -15,29 +15,30 @@ const LogoAnimation = (() => {
 
   const G = EiffelGeometry;
   const U = G.UNITS;                 // 2400 unità per em
-  const LIGHT = 4;                   // livello del peso Light (0 = Air … 3 = 01)
+  const FULL = 4;                    // livello del peso Regular (0 = Air … 3 = 01)
 
   /* ======================================================================
      Disposizione di riferimento (misurata su LOGO.svg, 3668 × 2324)
      ====================================================================== */
 
-  // Nel file SVG 1 em = 1159,02 unità. "The" e "Issue" sono in Light, "Clouded" in Level 01,
+  // Nel file SVG 1 em = 1159,02 unità. Lì "The" e "Issue" sono in Light e "Clouded" in Level 01,
   // tutte alla stessa dimensione; spaziatura −0,05 em (−120 unità) più il kerning del font.
+  // Le origini delle righe restano valide col peso pieno Regular usato nell'animazione.
   // x e baseline sono in em, misurati dall'angolo in alto a sinistra del riquadro del logo.
   const REFERENCE_LAYOUT = {
     width: 3.16474,
     height: 2.00514,
     tracking: -120,
     lines: [
-      { text: 'The',     x: 0.41954,  baseline: 0.70833, target: LIGHT },
+      { text: 'The',     x: 0.41954,  baseline: 0.70833, target: FULL },
       { text: 'Clouded', x: -0.01629, baseline: 1.27922, target: 3 },
-      { text: 'Issue',   x: 1.42070,  baseline: 1.93211, target: LIGHT }
+      { text: 'Issue',   x: 1.42070,  baseline: 1.93211, target: FULL }
     ]
   };
 
   const DEFAULTS = {
     layout: REFERENCE_LAYOUT,
-    weights: [0, 1, 2, 3, 4],        // pesi attraversati (Air, 03, 02, 01, Light)
+    weights: [0, 1, 2, 3, 4],        // pesi attraversati (Air, 03, 02, 01, Regular)
     build: 1.6,                      // durata della costruzione iniziale di ogni lettera (s)
     buildMode: 'modules',            // 'modules' (dal basso, per moduli) | 'triangles'
     step: 0.9,                       // durata del passaggio fra due pesi (s)
@@ -141,7 +142,7 @@ const LogoAnimation = (() => {
     const params = { ...DEFAULTS, ...input };
     const layout = params.layout;
     const rand = mulberry32(params.seed * 9973 + 1);
-    const weights = [...new Set(params.weights)].filter(w => w >= 0 && w <= LIGHT).sort((a, b) => a - b);
+    const weights = [...new Set(params.weights)].filter(w => w >= 0 && w <= FULL).sort((a, b) => a - b);
     if (!weights.length) weights.push(0);
 
     const letters = [];
@@ -152,7 +153,7 @@ const LogoAnimation = (() => {
         const glyph = G.airGlyph(ch);
         const adv = glyph ? glyph.adv : U / 4;
         if (glyph && ch !== ' ') {
-          const target = line.target ?? LIGHT;
+          const target = line.target ?? FULL;
           // Percorso dei pesi della lettera: i pesi inclusi fino al suo peso finale.
           let path = weights.filter(w => w <= target);
           if (!path.length || path.at(-1) !== target) path = [...path, target];
@@ -276,9 +277,9 @@ const LogoAnimation = (() => {
         const sinceArrival = tau - l.arrival;
         const baseline = line.baseline * U;
 
-        // Movimento: massimo in Air, nullo in Light, e si spegne dopo l'arrivo sul peso finale.
+        // Movimento: massimo in Air, nullo in Regular, e si spegne dopo l'arrivo sul peso finale.
         const settleMotion = 1 - smoothstep(0, 0.9, sinceArrival);
-        const motion = amp * Math.pow(1 - Math.min(level, LIGHT) / LIGHT, 1.4) * settleMotion;
+        const motion = amp * Math.pow(1 - Math.min(level, FULL) / FULL, 1.4) * settleMotion;
         const time = t * f;
         const A = 14 * motion;                     // oscillazione d'insieme (unità font)
         const A2 = 7 * motion;                     // movimento interno dei nodi del reticolo
@@ -301,7 +302,7 @@ const LogoAnimation = (() => {
 
         // Movimento proprio dei triangoli (rotazione e deriva), solo dove c'è spazio:
         //   - proporzionale allo spessore guadagnato rispetto ad Air (nullo in Air);
-        //   - più ampio mentre i triangoli si chiudono verso Light (lo spazio cresce
+        //   - più ampio mentre i triangoli si chiudono verso Regular (lo spazio cresce
         //     col restringersi del buco), poi si annulla all'arrivo.
         const settleOff = 1 - smoothstep(0, 0.9, sinceArrival);
         const relBase = 0.7 * G.thicknessAt(level) * motion;
@@ -328,8 +329,8 @@ const LogoAnimation = (() => {
 
         const shape = G.shapeAt(ch, level, options);
 
-        // Dissolvenza verso il glifo Light vero, nell'ultimo tratto della chiusura.
-        const lightAlpha = smoothstep(.72, 1, close);
+        // Dissolvenza verso il glifo Regular vero, nell'ultimo tratto della chiusura.
+        const fullAlpha = smoothstep(.72, 1, close);
 
         // Assestamento all'arrivo: piccola oscillazione smorzata in altezza, ancorata alla linea di base.
         const bounce = sinceArrival > 0
@@ -367,15 +368,15 @@ const LogoAnimation = (() => {
         out.push({
           ch, level, x, baseline, scaleY: 1 + bounce, visible: tau >= 0,
           outers: shape.outers, holes: shape.holes,
-          latticeAlpha: 1 - lightAlpha,
-          light: lightAlpha > 0 ? G.lightShape(ch).contours : null,
-          lightAlpha, build, bounds: shape.bounds
+          latticeAlpha: 1 - fullAlpha,
+          full: fullAlpha > 0 ? G.fullShape(ch).contours : null,
+          fullAlpha, build, bounds: shape.bounds
         });
 
-        // Larghezza: interpolata col passaggio a Light, più kerning e spaziatura.
+        // Larghezza: interpolata col passaggio a Regular, più kerning e spaziatura.
         const next = chars[ci + 1];
         const kern = next ? (G.metrics.air.kern[ch + next] || 0) * (1 - close) +
-          (G.metrics.light.kern[ch + next] || 0) * G.LIGHT_SCALE * close : 0;
+          (G.metrics.full.kern[ch + next] || 0) * G.FULL_SCALE * close : 0;
         x += shape.adv + kern + layout.tracking;
       });
     });
@@ -397,13 +398,13 @@ const LogoAnimation = (() => {
     const lines = base.lines.map((line, i) => ({ ...line, text: texts[i] ?? line.text, target: targets[i] ?? line.target }));
     let width = 0, left = 0;
     for (const line of lines) {
-      let wLevel = 0, wLight = 0;
+      let wLevel = 0, wFull = 0;
       [...line.text].forEach((ch, i) => {
-        const air = G.metrics.air.glyphs[ch], light = G.metrics.light.glyphs[ch];
+        const air = G.metrics.air.glyphs[ch], full = G.metrics.full.glyphs[ch];
         wLevel += (air ? air.adv : U / 4) + (i ? base.tracking : 0);
-        wLight += (light ? light.adv * G.LIGHT_SCALE : U / 4) + (i ? base.tracking : 0);
+        wFull += (full ? full.adv * G.FULL_SCALE : U / 4) + (i ? base.tracking : 0);
       });
-      width = Math.max(width, line.x + Math.max(wLevel, wLight) / U);
+      width = Math.max(width, line.x + Math.max(wLevel, wFull) / U);
       left = Math.min(left, line.x);
     }
     const sameAsReference = lines.every((l, i) => l.text === base.lines[i]?.text);
@@ -482,11 +483,11 @@ const LogoAnimation = (() => {
         g.globalCompositeOperation = 'destination-out';
         g.beginPath(); trace(g, L.holes); g.fill('nonzero');
       }
-      // Dissolvenza incrociata col Light vero: somma delle opacità, nessuno schiarimento.
-      if (L.light) {
+      // Dissolvenza incrociata col Regular vero: somma delle opacità, nessuno schiarimento.
+      if (L.full) {
         g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = L.lightAlpha;
-        g.beginPath(); trace(g, L.light); g.fill('nonzero');
+        g.globalAlpha = L.fullAlpha;
+        g.beginPath(); trace(g, L.full); g.fill('nonzero');
       }
 
       // Maschera della costruzione iniziale.
@@ -515,7 +516,7 @@ const LogoAnimation = (() => {
   }
 
   return {
-    REFERENCE_LAYOUT, DEFAULTS, LIGHT,
+    REFERENCE_LAYOUT, DEFAULTS, FULL,
     prepare, frame, draw, fitView, phaseAt, layoutFor,
     createSimplex3, mulberry32
   };
