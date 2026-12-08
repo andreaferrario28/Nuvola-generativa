@@ -10,29 +10,11 @@
   const ctx = canvas.getContext('2d');
   const frameBox = $('logo-frame');
   const scrubber = $('logo-scrubber');
-  const pauseButton = $('logo-pause');
-  const WEIGHT_NAMES = ['Air', '03', '02', '01', 'Regular'];
+  const playButton = $('logo-play');
   const numberFormat = digits => new Intl.NumberFormat('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const timeFormat = numberFormat(2);
 
-  const lineInputs = [0, 1, 2].map(i => $(`logo-line-${i}`));
-  const targetSelects = [0, 1, 2].map(i => $(`logo-target-${i}`));
   const sliders = [...document.querySelectorAll('.logo-settings input[type="range"][data-param]')];
-  const weightsBox = $('logo-weights');
-
-  /* ---------- Controlli generati ---------- */
-
-  targetSelects.forEach((select, i) => {
-    WEIGHT_NAMES.forEach((name, level) => select.add(new Option(name, level)));
-    select.value = A.REFERENCE_LAYOUT.lines[i].target;
-  });
-
-  WEIGHT_NAMES.forEach((name, level) => {
-    const label = document.createElement('label');
-    const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: level, checked: true });
-    label.append(input, ` ${name}`);
-    weightsBox.append(label);
-  });
 
   // Valore accanto a ogni cursore.
   const secondsFormat = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
@@ -41,8 +23,9 @@
     const out = input.closest('.logo-timing').querySelector('output');
     const value = Number(input.value);
     const param = input.dataset.param;
-    if (param === 'noiseAmp' || param === 'settle') out.textContent = `${factorFormat.format(value)}×`;
-    else if (param === 'noiseFreq') out.textContent = `${secondsFormat.format(value)} Hz`;
+    if (param === 'pens' || param === 'microSize') out.textContent = `${factorFormat.format(value)}×`;
+    else if (param === 'microCount') out.textContent = String(value);
+    else if (['flicker', 'morphAt', 'microCluster', 'microOrder', 'microAlpha'].includes(param)) out.textContent = `${Math.round(value * 100)}%`;
     else out.textContent = `${secondsFormat.format(value)} s`;
   }
   sliders.forEach(showSlider);
@@ -55,17 +38,15 @@
   function readParams() {
     const params = { seed: Number($('logo-seed').value) || 0 };
     sliders.forEach(input => { params[input.dataset.param] = Number(input.value); });
-    params.buildMode = $('logo-build-mode').value;
     params.order = $('logo-order').value;
-    params.weights = [...weightsBox.querySelectorAll('input:checked')].map(input => Number(input.value));
-    params.layout = A.layoutFor(lineInputs.map(input => input.value), targetSelects.map(select => Number(select.value)));
+    params.micro = $('logo-micro').checked;
     return params;
   }
 
   function style() {
     const key = $('logo-background').value;
     const background = key === 'custom' ? $('logo-background-color').value : STUDIO_BACKGROUNDS[key]?.hex ?? null;
-    return { color: $('logo-color').value, background };
+    return { color: $('logo-color').value, background, microColor: $('logo-micro-color').value };
   }
 
   /* ---------- Riproduzione ---------- */
@@ -74,7 +55,6 @@
   let range = [0, 0];
   let elapsed = 0;
   let playing = false;
-  let paused = false;
   let frameRequest = null;
   let lastNow = null;
   let playhead = 0;
@@ -107,8 +87,8 @@
   }
 
   function updateButtons() {
-    pauseButton.disabled = !(playing || paused);
-    pauseButton.textContent = paused ? 'Riprendi' : 'Pausa';
+    playButton.textContent = playing ? 'Pausa' : 'Riproduci';
+    playButton.setAttribute('aria-pressed', String(playing));
   }
 
   function tick(now) {
@@ -119,7 +99,6 @@
     playhead = timeInRange();
     if ($('logo-playback').value === 'once' && elapsed >= range[1] - range[0]) {
       playing = false;
-      paused = false;
     }
     render();
     if (playing) frameRequest = requestAnimationFrame(tick);
@@ -130,7 +109,6 @@
     range = [a, b];
     elapsed = 0;
     playing = true;
-    paused = false;
     lastNow = null;
     if (frameRequest === null) frameRequest = requestAnimationFrame(tick);
     updateButtons();
@@ -143,29 +121,276 @@
     frameRequest = null;
   }
 
-  $('logo-play').addEventListener('click', () => play(0, plan.duration));
-  $('logo-intro').addEventListener('click', () => play(0, plan.introEnd));
-  $('logo-outro').addEventListener('click', () => play(plan.holdEnd, plan.duration));
-  pauseButton.addEventListener('click', () => {
-    if (playing) { stop(); paused = true; }
-    else if (paused) {
-      paused = false;
+  // Riproduci / Pausa: riprende sempre dal punto in cui si era fermata. Se il tratto in corso
+  // è finito, continua sull'intera sequenza (dall'inizio solo se si era arrivati in fondo).
+  playButton.addEventListener('click', () => {
+    if (playing) {
+      stop();
+    } else {
+      const finished = $('logo-playback').value === 'once' && elapsed >= range[1] - range[0];
+      if (finished || range[1] <= range[0]) {
+        range = [0, plan.duration];
+        elapsed = playhead >= plan.duration - 1e-3 ? 0 : playhead;
+      }
       playing = true;
-      frameRequest = requestAnimationFrame(tick);
+      lastNow = null;
+      if (frameRequest === null) frameRequest = requestAnimationFrame(tick);
     }
     updateButtons();
   });
-
+  $('logo-intro').addEventListener('click', () => play(0, plan.introEnd));
+  $('logo-outro').addEventListener('click', () => play(plan.holdEnd, plan.duration));
   scrubber.addEventListener('input', () => {
     stop();
-    paused = false;
     playhead = Number(scrubber.value) * plan.duration;
-    // Dopo lo scorrimento a mano, Riproduci riparte dai pulsanti della sequenza.
+    // Dopo lo scorrimento a mano, Riproduci riparte da qui sull'intera sequenza.
     range = [0, plan.duration];
     elapsed = playhead;
     render();
     updateButtons();
   });
+
+  /* ---------- Esportazione (come nella pagina Video) ---------- */
+
+  const exportFps = () => Number($('logo-export-fps').value) || 30;
+
+  // Dimensioni dell'export: formato × scala (2× = per esempio 3840 × 2160 dal 1920 × 1080),
+  // entro il massimo dell'H.264 (4096 × 2304), lati pari.
+  const MAX_EXPORT_PIXELS = 4096 * 2304;
+  function exportSize() {
+    const scale = Number($('logo-export-scale').value) || 1;
+    let width = canvas.width * scale, height = canvas.height * scale;
+    const k = Math.min(1, Math.sqrt(MAX_EXPORT_PIXELS / (width * height)));
+    width = 2 * Math.round(width * k / 2);
+    height = 2 * Math.round(height * k / 2);
+    return { width, height };
+  }
+
+  function showDimensions() {
+    const [w, h] = [canvas.width, canvas.height];
+    const e = exportSize();
+    $('logo-dimensions').textContent = e.width === w && e.height === h ? `${w} × ${h}` : `${w} × ${h} · export ${e.width} × ${e.height}`;
+  }
+
+  // Ogni fotogramma dell'export è disegnato al doppio della risoluzione (supercampionamento)
+  // e ridotto con il filtro di alta qualità: bordi delle linee sottili puliti, come il
+  // rendering di After Effects. L'anteprima mostra intanto il fotogramma.
+  function exportRenderer(drawStyle, { width, height }, alpha) {
+    const ss = Math.max(1, Math.min(2, Math.sqrt(40e6 / (width * height))));
+    const hi = document.createElement('canvas');
+    hi.width = Math.round(width * ss);
+    hi.height = Math.round(height * ss);
+    const hctx = hi.getContext('2d');
+    const output = document.createElement('canvas');
+    output.width = width;
+    output.height = height;
+    const out = output.getContext('2d', { alpha, willReadFrequently: true });
+    return {
+      output,
+      render(t) {
+        A.draw(hctx, A.frame(plan, t), drawStyle);
+        out.save();
+        out.imageSmoothingEnabled = true;
+        out.imageSmoothingQuality = 'high';
+        out.clearRect(0, 0, width, height);
+        out.drawImage(hi, 0, 0, width, height);
+        out.restore();
+        ctx.save();
+        ctx.imageSmoothingQuality = 'high';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(output, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        return output;
+      },
+      pixels: () => out.getImageData(0, 0, width, height).data
+    };
+  }
+  const exportButtons = ['logo-download-png', 'logo-download-mp4', 'logo-download-prores', 'logo-download-mov'].map($);
+
+  function exportRange() {
+    switch ($('logo-export-range').value) {
+      case 'intro': return [0, plan.introEnd];
+      case 'outro': return [plan.holdEnd, plan.duration];
+      default: return [0, plan.duration];
+    }
+  }
+
+  const fileName = (extension, fps) => `clouded-issue-logo-${$('logo-format').value}${fps ? `-${fps}fps` : ''}.${extension}`;
+
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // Durante l'esportazione si blocca tutta l'interfaccia, così il piano non cambia a metà.
+  function setBusy(busy) {
+    document.querySelectorAll('.logo-workspace :is(button, input, select)').forEach(el => { el.disabled = busy; });
+  }
+
+  function showStatus(text) {
+    $('logo-status').textContent = text;
+    previousStatus = text;
+  }
+
+  // Dopo l'esportazione torna al fotogramma in cui si era.
+  function finishExport(message) {
+    setBusy(false);
+    render();
+    showStatus(message);
+    updateButtons();
+  }
+
+  async function exportPng() {
+    const size = exportSize();
+    try {
+      const s = style();
+      const r = exportRenderer(s, size, !s.background);
+      const output = r.render(animated ? playhead : plan.introEnd);
+      saveBlob(await encodeCanvasPng(output), `clouded-issue-logo-${size.width}x${size.height}.png`);
+    } catch {
+      if (animated) showStatus('Esportazione PNG non riuscita.');
+    }
+    if (!playing) render();
+  }
+
+  // MOV Apple ProRes 4444 (10 bit, colore 4:4:4), la stessa qualità di un master da After
+  // Effects. Fotogramma per fotogramma, nessuno perso.
+  //  - Con trasparenza (per Premiere): come ffmpeg -c:v prores_ks -profile:v 4444
+  //    -pix_fmt yuva444p10le -alpha_bits 16 -vendor apl0 -r 60: alpha a 16 bit, 60 fps
+  //    costanti, e i pixel trasparenti del tutto vuoti, rgba(0,0,0,0): il canvas è solo
+  //    pulito con clearRect, nessun colore sotto (Premiere somma il colore sotto l'alpha).
+  //  - Senza: lo sfondo scelto (bianco se è trasparente), agli fps scelti.
+  async function exportProRes(withAlpha) {
+    const [a, b] = exportRange();
+    if (!(b > a)) { showStatus('Il tratto scelto è vuoto.'); return; }
+    stop();
+    setBusy(true);
+    const base = style();
+    const s = withAlpha ? { ...base, background: null } : { ...base, background: base.background || STUDIO_BACKGROUNDS.white.hex };
+    const fps = withAlpha ? 60 : exportFps();
+    const { width, height } = exportSize();
+    const renderer = exportRenderer(s, { width, height }, withAlpha);
+    frameBox.classList.toggle('transparent', withAlpha);
+    let message = `MOV ProRes 4444${withAlpha ? ' con trasparenza' : ''} esportato · ${width} × ${height}, ${fps} fps.`;
+    try {
+      const encoder = ProResEncoder.create(width, height, { alpha: withAlpha });
+      const count = Math.max(2, Math.round((b - a) * fps) + 1);
+      const frames = [];
+      for (let i = 0; i < count; i++) {
+        renderer.render(Math.min(b, a + i / fps));
+        frames.push(encoder.encode(renderer.pixels()));
+        showStatus(`Esportazione MOV ProRes · ${i + 1} / ${count}`);
+        if (i % 2 === 0) await new Promise(resolve => setTimeout(resolve, 0));   // lascia aggiornare la pagina
+      }
+      const name = `clouded-issue-logo-${width}x${height}-${fps}fps-prores4444${withAlpha ? '-alpha' : ''}.mov`;
+      saveBlob(ProResEncoder.movie(frames, width, height, fps, { alpha: withAlpha }), name);
+    } catch (error) {
+      console.warn('Esportazione ProRes:', error);
+      message = 'Esportazione MOV non riuscita. Prova un tratto più corto o un formato più piccolo.';
+    }
+    finishExport(message);
+  }
+
+  // MP4 senza trasparenza: lo sfondo trasparente diventa bianco.
+  function mp4Painter() {
+    const s = style();
+    const opaque = { ...s, background: s.background || STUDIO_BACKGROUNDS.white.hex };
+    const output = document.createElement('canvas');
+    output.width = canvas.width;
+    output.height = canvas.height;
+    const out = output.getContext('2d', { alpha: false });
+    return {
+      output,
+      paint(t) {
+        A.draw(out, A.frame(plan, t), opaque);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(output, 0, 0);
+        return output;
+      }
+    };
+  }
+
+  // Fotogramma per fotogramma (WebCodecs): ogni fotogramma all'istante esatto, nessuno perso,
+  // H.264 a bitrate molto alto. Se il browser non lo permette, registrazione in tempo reale.
+  async function exportMp4() {
+    const [a, b] = exportRange();
+    if (!(b > a)) { showStatus('Il tratto scelto è vuoto.'); return; }
+    if (!canEncodeH264Mp4()) { await recordMp4(a, b); return; }
+    stop();
+    setBusy(true);
+    const fps = exportFps();
+    const { width, height } = exportSize();
+    const s = style();
+    const renderer = exportRenderer({ ...s, background: s.background || STUDIO_BACKGROUNDS.white.hex }, { width, height }, false);
+    const frames = Math.max(2, Math.round((b - a) * fps) + 1);
+    let message;
+    try {
+      const { blob, quality } = await encodeH264Mp4({
+        width, height, fps, frames,
+        draw: i => renderer.render(Math.min(b, a + i / fps)),
+        onProgress: (i, n) => showStatus(`Esportazione MP4 · ${i} / ${n}`)
+      });
+      saveBlob(blob, `clouded-issue-logo-${width}x${height}-${fps}fps.mp4`);
+      message = `MP4 esportato · ${width} × ${height}, ${fps} fps, H.264 ${quality}.`;
+    } catch (error) {
+      console.warn('Esportazione MP4:', error);
+      message = 'Esportazione MP4 non riuscita. Prova un formato più piccolo o meno fps.';
+    }
+    finishExport(message);
+  }
+
+  // Ripiego: registrazione in tempo reale (può perdere fotogrammi se il computer non sta al passo).
+  async function recordMp4(a, b) {
+    const mimeType = getVideoRecordingType('mp4');
+    const { output, paint } = mp4Painter();
+    if (!output.captureStream || !mimeType) { showStatus('Esportazione MP4 non disponibile in questo browser.'); return; }
+    stop();
+    setBusy(true);
+    const fps = exportFps();
+    let stream;
+    let message = `MP4 registrato in tempo reale · ${fps} fps.`;
+    try {
+      paint(a);
+      stream = output.captureStream(fps);
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 40000000 });
+      const chunks = [];
+      const movie = await new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error('Registrazione MP4 interrotta'));
+        recorder.onstop = () => {
+          if (chunks.length) resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
+          else reject(new Error('Registrazione MP4 vuota'));
+        };
+        recorder.start();
+        const start = performance.now();
+        let last = false;
+        const step = now => {
+          if (last) { recorder.stop(); return; }
+          const t = Math.min(b, a + (now - start) / 1000);
+          paint(t);
+          showStatus(`Registrazione MP4 · ${timeFormat.format(t - a)} / ${timeFormat.format(b - a)} s`);
+          last = t >= b;                 // un fotogramma in più sull'ultimo stato, poi stop
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+      saveBlob(movie, fileName('mp4', fps));
+    } catch {
+      message = 'Esportazione MP4 non riuscita.';
+    } finally {
+      stream?.getTracks().forEach(track => track.stop());
+    }
+    finishExport(message);
+  }
+
+  exportButtons[0].addEventListener('click', exportPng);
+  exportButtons[1].addEventListener('click', exportMp4);
+  exportButtons[2].addEventListener('click', () => exportProRes(false));
+  exportButtons[3].addEventListener('click', () => exportProRes(true));
 
   /* ---------- Timeline ---------- */
 
@@ -173,7 +398,7 @@
     const box = $('logo-marks');
     box.replaceChildren();
     if (!plan.duration) return;
-    const marks = [...plan.milestones.map(m => ({ time: m.time, label: WEIGHT_NAMES[m.level] }))];
+    const marks = [...plan.milestones];
     if (plan.params.outro > 0) marks.push({ time: plan.holdEnd, label: 'Outro' });
     for (const m of marks) {
       const span = document.createElement('span');
@@ -195,10 +420,6 @@
     range = rangeFraction.map(v => v * plan.duration);
     elapsed = elapsedFraction * plan.duration;
     renderMarks();
-    // Le etichette dei pesi per riga seguono il testo.
-    document.querySelectorAll('[data-line-label]').forEach(label => {
-      label.textContent = lineInputs[Number(label.dataset.lineLabel)].value || `Riga ${Number(label.dataset.lineLabel) + 1}`;
-    });
     if (!playing) render();
   }
 
@@ -207,6 +428,7 @@
     canvas.width = w;
     canvas.height = h;
     frameBox.style.setProperty('--ratio', (w / h).toFixed(4));
+    showDimensions();
     if (!playing) render();
   }
 
@@ -216,25 +438,25 @@
     $('logo-mode-static').setAttribute('aria-pressed', String(!animated));
     document.querySelectorAll('[data-animated]').forEach(el => { el.hidden = !animated; });
     $('logo-transport').hidden = !animated;
-    if (!animated) { stop(); paused = false; updateButtons(); }
+    if (!animated) { stop(); updateButtons(); }
     render();
   }
 
   sliders.forEach(input => input.addEventListener('input', () => { showSlider(input); rebuild(); }));
-  [...lineInputs, $('logo-seed')].forEach(input => input.addEventListener('input', rebuild));
-  [...targetSelects, $('logo-build-mode'), $('logo-order')].forEach(select => select.addEventListener('change', rebuild));
-  weightsBox.addEventListener('change', rebuild);
-  $('logo-reset-layout').addEventListener('click', () => {
-    lineInputs.forEach((input, i) => { input.value = A.REFERENCE_LAYOUT.lines[i].text; });
-    targetSelects.forEach((select, i) => { select.value = A.REFERENCE_LAYOUT.lines[i].target; });
+  $('logo-seed').addEventListener('input', rebuild);
+  $('logo-order').addEventListener('change', rebuild);
+  $('logo-micro').addEventListener('change', () => {
+    $('logo-micro-settings').hidden = !$('logo-micro').checked;
     rebuild();
   });
+  $('logo-micro-color').addEventListener('change', () => { if (!playing) render(); });
   $('logo-background').addEventListener('change', () => {
     $('logo-background-color-field').hidden = $('logo-background').value !== 'custom';
     if (!playing) render();
   });
   ['logo-color', 'logo-background-color'].forEach(id => $(id).addEventListener('input', () => { if (!playing) render(); }));
   $('logo-format').addEventListener('change', setFormat);
+  $('logo-export-scale').addEventListener('change', showDimensions);
   $('logo-mode-static').addEventListener('click', () => setMode(false));
   $('logo-mode-animated').addEventListener('click', () => setMode(true));
 

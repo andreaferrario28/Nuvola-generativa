@@ -72,6 +72,48 @@
   min-width: 0;
 }
 
+/* Barra di esportazione (come nella pagina Video) */
+.logo-toolbar,
+.logo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.logo-toolbar {
+  justify-content: space-between;
+  padding: .85rem clamp(1rem, 4vw, 3.5rem);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  font: .75rem var(--font-mono);
+}
+
+.logo-toolbar [hidden] { display: none; }
+
+.logo-actions .logo-loop { margin-left: 0; }
+
+.logo-actions button {
+  padding: .55rem .7rem;
+  border: 1px solid var(--ink);
+  border-radius: .25rem;
+  background: var(--bg-card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.logo-actions button:last-child {
+  background: var(--ink);
+  color: var(--bg-card);
+}
+
+.logo-actions button:disabled,
+.logo-actions select:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
 .logo-stage {
   display: grid;
   place-items: center;
@@ -176,6 +218,17 @@
   background: var(--bg-card);
 }
 
+#logo-micro-settings[hidden] { display: none; }
+
+.logo-switch {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  cursor: pointer;
+}
+
+.logo-switch input { accent-color: var(--ink); }
+
 .logo-checks {
   display: flex;
   flex-wrap: wrap;
@@ -253,6 +306,12 @@
   color: var(--ink);
   font: 700 .8rem var(--font-display);
   cursor: pointer;
+}
+
+/* Larghezza fissa: "Riproduci" e "Pausa" non devono cambiare l'impaginazione della barra. */
+#logo-play {
+  min-width: 7.5rem;
+  user-select: none;
 }
 
 .logo-playback button.logo-primary,

@@ -7,8 +7,12 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/logo-animation.css">
   <script src="js/studio-settings.js" defer></script>
-  <script src="js/logo-build/eiffel-glyphs.js" defer></script>
-  <script src="js/logo-build/eiffel-geometry.js" defer></script>
+  <script src="js/video-export.js" defer></script>
+  <script src="js/mp4-export.js" defer></script>
+  <script src="js/prores-export.js" defer></script>
+  <script src="js/logo-build/logo-svg-data.js" defer></script>
+  <script src="js/logo-build/logo-micro-data.js" defer></script>
+  <script src="js/logo-build/logo-svg-geometry.js" defer></script>
   <script src="js/logo-build/logo-animation-core.js" defer></script>
   <script src="js/logo-animation.js" defer></script>
 </head>
@@ -34,21 +38,6 @@
         <button type="button" id="logo-mode-static" aria-pressed="false">Statico</button>
         <button type="button" id="logo-mode-animated" aria-pressed="true">Animato</button>
       </div>
-
-      <fieldset class="logo-group">
-        <legend>Testo e disposizione</legend>
-        <div class="logo-field"><label for="logo-line-0">Riga 1</label><input type="text" id="logo-line-0" data-line="0" value="The"></div>
-        <div class="logo-field"><label for="logo-line-1">Riga 2</label><input type="text" id="logo-line-1" data-line="1" value="Clouded"></div>
-        <div class="logo-field"><label for="logo-line-2">Riga 3</label><input type="text" id="logo-line-2" data-line="2" value="Issue"></div>
-        <button type="button" class="logo-small" id="logo-reset-layout">Logo di riferimento</button>
-      </fieldset>
-
-      <fieldset class="logo-group">
-        <legend>Peso finale per riga</legend>
-        <div class="logo-field"><label for="logo-target-0" data-line-label="0">The</label><select id="logo-target-0" data-target="0"></select></div>
-        <div class="logo-field"><label for="logo-target-1" data-line-label="1">Clouded</label><select id="logo-target-1" data-target="1"></select></div>
-        <div class="logo-field"><label for="logo-target-2" data-line-label="2">Issue</label><select id="logo-target-2" data-target="2"></select></div>
-      </fieldset>
 
       <fieldset class="logo-group">
         <legend>Colore e formato</legend>
@@ -77,45 +66,54 @@
       </fieldset>
 
       <fieldset class="logo-group logo-timings" data-animated>
-        <legend>Durate</legend>
+        <legend>Fase 1 · costruzione</legend>
         <div class="logo-timing">
-          <div><label for="logo-intro-duration">Intro (costruzione)</label><output id="logo-intro-value" for="logo-intro-duration">1,6 s</output></div>
-          <input type="range" id="logo-intro-duration" data-param="build" min="0.3" max="6" step="0.1" value="1.6">
+          <div><label for="logo-build">Linee di costruzione</label><output for="logo-build">2,0 s</output></div>
+          <input type="range" id="logo-build" data-param="build" min="0.5" max="8" step="0.1" value="2">
         </div>
         <div class="logo-timing">
-          <div><label for="logo-step-duration">Tappa fra i pesi</label><output for="logo-step-duration">0,9 s</output></div>
-          <input type="range" id="logo-step-duration" data-param="step" min="0.2" max="3" step="0.05" value="0.9">
-        </div>
-        <div class="logo-timing">
-          <div><label for="logo-weight-hold">Sosta su ogni peso</label><output for="logo-weight-hold">0,35 s</output></div>
-          <input type="range" id="logo-weight-hold" data-param="hold" min="0" max="2" step="0.05" value="0.35">
-        </div>
-        <div class="logo-timing">
-          <div><label for="logo-stagger">Sfasamento fra le lettere</label><output for="logo-stagger">0,8 s</output></div>
-          <input type="range" id="logo-stagger" data-param="stagger" min="0" max="3" step="0.05" value="0.8">
-        </div>
-        <div class="logo-timing">
-          <div><label for="logo-hold-duration">Sosta (logo completo)</label><output id="logo-hold-value" for="logo-hold-duration">1,5 s</output></div>
-          <input type="range" id="logo-hold-duration" data-param="finalHold" min="0" max="6" step="0.1" value="1.5">
-        </div>
-        <div class="logo-timing">
-          <div><label for="logo-outro-duration">Outro (smontaggio)</label><output id="logo-outro-value" for="logo-outro-duration">1,8 s</output></div>
-          <input type="range" id="logo-outro-duration" data-param="outro" min="0" max="6" step="0.1" value="1.8">
+          <div><label for="logo-pens">Linee contemporanee</label><output for="logo-pens">2×</output></div>
+          <input type="range" id="logo-pens" data-param="pens" min="0.3" max="3" step="0.05" value="2">
         </div>
       </fieldset>
 
-      <fieldset class="logo-group" data-animated>
-        <legend>Animazione</legend>
-        <div class="logo-field logo-field-wide">
-          <span class="logo-field-label">Pesi inclusi</span>
-          <div class="logo-checks" id="logo-weights"></div>
+      <fieldset class="logo-group logo-timings" data-animated>
+        <legend>Fase 2 · riempimento (The, Issue)</legend>
+        <div class="logo-timing">
+          <div><label for="logo-hold">Pausa prima</label><output for="logo-hold">0,25 s</output></div>
+          <input type="range" id="logo-hold" data-param="hold" min="0" max="2" step="0.05" value="0.25">
         </div>
-        <div class="logo-field">
-          <label for="logo-build-mode">Costruzione</label>
-          <select id="logo-build-mode">
-            <option value="modules">Per moduli, dal basso</option>
-            <option value="triangles">Triangoli uno alla volta</option>
-          </select>
+        <div class="logo-timing">
+          <div><label for="logo-fill">Riempimento</label><output for="logo-fill">1,8 s</output></div>
+          <input type="range" id="logo-fill" data-param="fill" min="0.3" max="6" step="0.1" value="1.8">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-flicker">Intermittenza</label><output for="logo-flicker">25%</output></div>
+          <input type="range" id="logo-flicker" data-param="flicker" min="0" max="1" step="0.05" value="0.25">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-morph-at">Inizio forma finale (rientro T)</label><output for="logo-morph-at">10%</output></div>
+          <input type="range" id="logo-morph-at" data-param="morphAt" min="0" max="1" step="0.05" value="0.1">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-morph">Durata rientro T</label><output for="logo-morph">0,75 s</output></div>
+          <input type="range" id="logo-morph" data-param="morph" min="0.1" max="3" step="0.05" value="0.75">
+        </div>
+      </fieldset>
+
+      <fieldset class="logo-group logo-timings" data-animated>
+        <legend>Sequenza</legend>
+        <div class="logo-timing">
+          <div><label for="logo-stagger">Sfasamento fra le lettere</label><output for="logo-stagger">2,0 s</output></div>
+          <input type="range" id="logo-stagger" data-param="stagger" min="0" max="3" step="0.05" value="2">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-hold-duration">Sosta (logo completo)</label><output for="logo-hold-duration">1,0 s</output></div>
+          <input type="range" id="logo-hold-duration" data-param="finalHold" min="0" max="6" step="0.1" value="1">
+        </div>
+        <div class="logo-timing">
+          <div><label for="logo-outro-duration">Outro (intermittenze)</label><output for="logo-outro-duration">1,0 s</output></div>
+          <input type="range" id="logo-outro-duration" data-param="outro" min="0" max="6" step="0.1" value="1">
         </div>
         <div class="logo-field">
           <label for="logo-order">Ordine</label>
@@ -124,30 +122,87 @@
             <option value="line">Per riga</option>
             <option value="bottom">Dal basso</option>
             <option value="center">Dal centro</option>
-            <option value="random">Casuale</option>
+            <option value="random" selected>Casuale</option>
           </select>
         </div>
+        <div class="logo-field"><label for="logo-seed">Seed</label><input type="number" id="logo-seed" value="67" min="0" step="1"></div>
       </fieldset>
 
       <fieldset class="logo-group logo-timings" data-animated>
-        <legend>Movimento</legend>
-        <div class="logo-timing">
-          <div><label for="logo-noise-amp">Ampiezza</label><output for="logo-noise-amp">1×</output></div>
-          <input type="range" id="logo-noise-amp" data-param="noiseAmp" min="0" max="3" step="0.05" value="1">
+        <legend>Outro · micro-geometry</legend>
+        <div class="logo-field">
+          <span class="logo-field-label">Sprazzi</span>
+          <label class="logo-switch"><input type="checkbox" id="logo-micro"> Attivi</label>
         </div>
-        <div class="logo-timing">
-          <div><label for="logo-noise-freq">Frequenza</label><output for="logo-noise-freq">0,45 Hz</output></div>
-          <input type="range" id="logo-noise-freq" data-param="noiseFreq" min="0.05" max="2" step="0.05" value="0.45">
+        <div id="logo-micro-settings" hidden>
+          <div class="logo-field">
+            <label for="logo-micro-color">Colore</label>
+            <select id="logo-micro-color">
+              <option value="original">Originale</option>
+              <option value="logo">Come il logo</option>
+            </select>
+          </div>
+          <div class="logo-timing">
+            <div><label for="logo-micro-count">Quantità</label><output for="logo-micro-count">40</output></div>
+            <input type="range" id="logo-micro-count" data-param="microCount" min="0" max="200" step="1" value="40">
+          </div>
+          <div class="logo-timing">
+            <div><label for="logo-micro-cluster">Ammucchiate</label><output for="logo-micro-cluster">50%</output></div>
+            <input type="range" id="logo-micro-cluster" data-param="microCluster" min="0" max="1" step="0.05" value="0.5">
+          </div>
+          <div class="logo-timing">
+            <div><label for="logo-micro-life">Durata di ognuna</label><output for="logo-micro-life">0,35 s</output></div>
+            <input type="range" id="logo-micro-life" data-param="microLife" min="0.05" max="1.5" step="0.05" value="0.35">
+          </div>
+          <div class="logo-timing">
+            <div><label for="logo-micro-order">Casuali → ordinate</label><output for="logo-micro-order">20%</output></div>
+            <input type="range" id="logo-micro-order" data-param="microOrder" min="0" max="1" step="0.05" value="0.2">
+          </div>
+          <div class="logo-timing">
+            <div><label for="logo-micro-size">Dimensione</label><output for="logo-micro-size">1×</output></div>
+            <input type="range" id="logo-micro-size" data-param="microSize" min="0.3" max="4" step="0.05" value="1">
+          </div>
+          <div class="logo-timing">
+            <div><label for="logo-micro-alpha">Trasparenza</label><output for="logo-micro-alpha">50%</output></div>
+            <input type="range" id="logo-micro-alpha" data-param="microAlpha" min="0" max="1" step="0.05" value="0.5">
+          </div>
         </div>
-        <div class="logo-timing">
-          <div><label for="logo-settle">Assestamento finale</label><output for="logo-settle">1×</output></div>
-          <input type="range" id="logo-settle" data-param="settle" min="0" max="2" step="0.1" value="1">
-        </div>
-        <div class="logo-field"><label for="logo-seed">Seed</label><input type="number" id="logo-seed" value="7" min="0" step="1"></div>
       </fieldset>
     </section>
 
     <section class="logo-output" aria-label="Anteprima del logo">
+      <div class="logo-toolbar">
+        <span id="logo-dimensions">1920 × 1080</span>
+        <div class="logo-actions">
+          <label class="logo-loop" data-animated>Tratto
+            <select id="logo-export-range">
+              <option value="all">Sequenza intera</option>
+              <option value="intro">Solo intro</option>
+              <option value="outro">Solo outro</option>
+            </select>
+          </label>
+          <label class="logo-loop" data-animated>FPS
+            <select id="logo-export-fps">
+              <option value="60">60</option>
+              <option value="50">50</option>
+              <option value="30" selected>30</option>
+              <option value="25">25</option>
+              <option value="24">24</option>
+            </select>
+          </label>
+          <label class="logo-loop">Risoluzione
+            <select id="logo-export-scale">
+              <option value="1">1× formato</option>
+              <option value="1.5">1,5×</option>
+              <option value="2" selected>2× (4K da 1920 × 1080)</option>
+            </select>
+          </label>
+          <button type="button" id="logo-download-png">Esporta PNG</button>
+          <button type="button" id="logo-download-mp4" data-animated>Esporta MP4</button>
+          <button type="button" id="logo-download-prores" data-animated>Esporta MOV ProRes</button>
+          <button type="button" id="logo-download-mov" data-animated title="ProRes 4444 con alpha a 16 bit, 60 fps costanti, pixel trasparenti vuoti: da importare in Premiere">Esporta ProRes 4444 alpha · 60 fps</button>
+        </div>
+      </div>
       <div class="logo-stage">
         <div class="logo-frame" id="logo-frame">
           <canvas id="logo-canvas" width="1920" height="1080" role="img" aria-label="Animazione del logo The Clouded Issue">
@@ -157,10 +212,9 @@
       </div>
       <div class="logo-transport" id="logo-transport">
         <div class="logo-playback" role="group" aria-label="Controlli di riproduzione">
-          <button type="button" class="logo-primary" id="logo-play">Riproduci sequenza</button>
+          <button type="button" class="logo-primary" id="logo-play" aria-pressed="false">Riproduci</button>
           <button type="button" id="logo-intro">Solo intro</button>
           <button type="button" id="logo-outro">Solo outro</button>
-          <button type="button" id="logo-pause" disabled>Pausa</button>
           <label class="logo-loop">Riproduzione
             <select id="logo-playback">
               <option value="once">Una volta</option>
