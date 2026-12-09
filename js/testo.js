@@ -75,6 +75,7 @@
   const backgroundColor = $('background-color');
   const fontSize = $('font-size');
   const lineBreaks = $('line-breaks');
+  const paragraphAlign = $('paragraph-align');
   const format = $('format');
   const customWidth = $('text-custom-width');
   const customHeight = $('text-custom-height');
@@ -88,7 +89,7 @@
   const colSpan = $('text-col-span'), rowSpan = $('text-row-span'), vertical = $('text-vertical');
   const layoutInputs = [format, customWidth, customHeight, ...Object.values(gridInputs),
     placement, column, row, colSpan, rowSpan, vertical];
-  const settings = [comment, mode, plateColor, textColor, $('speed'), background, backgroundColor, fontSize, lineBreaks, ...layoutInputs];
+  const settings = [comment, mode, plateColor, textColor, $('speed'), background, backgroundColor, fontSize, lineBreaks, paragraphAlign, ...layoutInputs];
   plateColor.value = STUDIO_TEXT_COLORS.plate;
   backgroundColor.value = STUDIO_TEXT_COLORS.customBackground;
   const split = $('split');
@@ -352,7 +353,8 @@
       const cursorWidth = (cursorRight - cursorLeft) * cursorScale;
       const pad = usePlate ? size * .24 : 0;
       const step = usePlate ? size * .62 : 0;
-      const usableWidth = (area?.width ?? width - 2 * margin) - size * .12 - cursorWidth - 2 * pad - step;
+      const paragraphWidth = (area?.width ?? width - 2 * margin) - size * .12 - cursorWidth - 2 * pad;
+      const usableWidth = paragraphWidth - step;
       const lines = wrap(glyphs, manualBreaks ? Infinity : Math.max(0, usableWidth));
       if (usePlate) {
         while (lines.length > 1 && lines.at(-1).start >= lastVisibleCount) lines.pop();
@@ -364,7 +366,13 @@
         : usePlate ? height * .88 - blockHeight : (height - blockHeight) / 2;
       const overflow = blockHeight > (area?.height ?? height * (usePlate ? .66 : .78)) ||
         lines.some(line => ctx.measureText(line.text.trimEnd()).width > usableWidth);
-      return { lines, size, cursorAscent, cursorScale, overflow, top, lineHeight, pad, step, usePlate };
+      const align = { left: 0, center: .5, right: 1 }[paragraphAlign.value];
+      lines.forEach((line, index) => {
+        const indent = index ? step : 0;
+        const remaining = paragraphWidth - indent - ctx.measureText(line.text.trimEnd()).width;
+        line.left = margin + indent + Math.max(0, remaining) * align;
+      });
+      return { lines, size, cursorAscent, cursorScale, overflow, top, lineHeight, pad, usePlate };
     }
 
     let fitted;
@@ -530,7 +538,7 @@
     }
     if (!layout || !runs.length) return;
 
-    const { glyphs, lines, size, margin, top, lineHeight, pad, step, usePlate, cursorAscent, cursorScale, lastVisibleCount } = layout;
+    const { glyphs, lines, size, margin, top, lineHeight, pad, usePlate, cursorAscent, cursorScale, lastVisibleCount } = layout;
     const finished = count === glyphs.length;
     const font = `500 ${size}px Eiffel`;
     const ink = customTextColor ? textColor.value : automaticInk(usePlate);
@@ -549,7 +557,7 @@
       const prefixEnd = length === line.length ? line.text.length :
         glyphs[line.start + length].index - glyphs[line.start].index;
       const prefix = line.text.slice(0, prefixEnd);
-      const left = margin + (index ? step : 0);
+      const left = line.left;
       const x = left + pad;
       const y = top + index * lineHeight;
       const baseline = y + size * (usePlate ? .91 : .89);
@@ -838,6 +846,7 @@
       refresh();
     });
     lineBreaks.addEventListener('change', refresh);
+    paragraphAlign.addEventListener('change', refresh);
     background.addEventListener('change', refresh);
     backgroundColor.addEventListener('change', () => {
       syncTextColor();

@@ -78,6 +78,8 @@
           fixedLogic: true,
           color: STUDIO_EFFECT_COLORS.soil,
           brownfield: 0,
+          fieldSpacing: 25,
+          fieldGrouping: 'single',
           active: false,
           intensity: 60,
           iconSvg: '<path d="M2 2H14V14H2Z M2 8H14 M8 2V14" fill="none" stroke="currentColor" stroke-width="1.2"/>'
@@ -259,7 +261,7 @@
           color: CLOUD_EDITION_LOGO.color,
           position: 'bottom-left',
           blocks: [{ text: 'EDIZIONE 0', font: 'Regular', size: 14,
-            column: 1, row: 5, vertical: 'bottom' }]
+            column: 1, row: 5, vertical: 'bottom', align: 'left' }]
         },
         effects: EFFECTS_CONFIG.map(e => ({
           ...e, logic: e.defaultLogic
@@ -277,8 +279,7 @@
           phase: 'hold',      // for loop: 'in' | 'hold' | 'out' | 'pause'
           phaseTimer: 0,
           lastTime: 0,
-          isRecording: false,
-          recordingEnd: null
+          isRecording: false
         }
       };
 
@@ -417,7 +418,7 @@
         return items;
       }
 
-      function fieldCrosses(points, w, h, pitch) {
+      function fieldCrosses(points, w, h, pitch, rot, stroke) {
         const cells = new Set();
         for (let row = Math.ceil(-h / (2 * pitch)); row * pitch <= h / 2; row++) {
           const y = row * pitch / h;
@@ -435,12 +436,164 @@
         // I crocini adiacenti si toccano. Sul perimetro i bracci restano interi e separati.
         const round = value => Number(value.toFixed(3));
         const arm = (col, row) => pitch * (cells.has(`${col},${row}`) ? .501 : .37);
-        return [...cells].map(cell => {
+        const c = Math.cos(rot), s = Math.sin(rot);
+        const padX = Math.abs(s) * stroke / 2, padY = Math.abs(c) * stroke / 2;
+        const bounds = { x: { min: Infinity, max: -Infinity }, y: { min: Infinity, max: -Infinity } };
+        const footprint = [];
+        function segment(x1, y1, x2, y2, px, py) {
+          const ax = x1 * c - y1 * s, bx = x2 * c - y2 * s;
+          const ay = x1 * s + y1 * c, by = x2 * s + y2 * c;
+          return {
+            x: { min: Math.min(ax, bx) - px, max: Math.max(ax, bx) + px },
+            y: { min: Math.min(ay, by) - py, max: Math.max(ay, by) + py }
+          };
+        }
+        const grid = [...cells].map(cell => {
           const [col, row] = cell.split(',').map(Number);
-          const x = col * pitch, y = row * pitch;
-          return `M${round(x - arm(col - 1, row))} ${round(y)}H${round(x + arm(col + 1, row))}`
-            + `M${round(x)} ${round(y - arm(col, row - 1))}V${round(y + arm(col, row + 1))}`;
+          const cx = col * pitch, cy = row * pitch;
+          const west = arm(col - 1, row), east = arm(col + 1, row);
+          const north = arm(col, row - 1), south = arm(col, row + 1);
+          const left = round(cx - west), right = round(cx + east);
+          const top = round(cy - north), bottom = round(cy + south);
+          const x = round(cx), y = round(cy);
+          const horizontal = segment(left, y, right, y, padX, padY);
+          const vertical = segment(x, top, x, bottom, padY, padX);
+          const cross = {};
+          for (const axis of ['x', 'y']) {
+            cross[axis] = {
+              min: Math.min(horizontal[axis].min, vertical[axis].min),
+              max: Math.max(horizontal[axis].max, vertical[axis].max)
+            };
+            bounds[axis].min = Math.min(bounds[axis].min, cross[axis].min);
+            bounds[axis].max = Math.max(bounds[axis].max, cross[axis].max);
+          }
+          // Sul bordo i due tratti lasciano liberi gli angoli del crocino.
+          if (Math.min(west, east, north, south) < pitch / 2) footprint.push(horizontal, vertical);
+          else footprint.push(cross);
+          return `M${left} ${y}H${right}M${x} ${top}V${bottom}`;
         }).join('');
+        return { grid, bounds, footprint };
+      }
+
+      function splitFieldGroups(fields, groupCount) {
+        if (groupCount <= 1) return [fields];
+        const xs = fields.map(field => field.x);
+        const ys = fields.map(field => field.y);
+        const axis = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? 'x' : 'y';
+        const ordered = [...fields].sort((a, b) => a[axis] - b[axis]);
+        const leftCount = Math.floor(groupCount / 2);
+        const split = Math.round(fields.length * leftCount / groupCount);
+        return [
+          ...splitFieldGroups(ordered.slice(0, split), leftCount),
+          ...splitFieldGroups(ordered.slice(split), groupCount - leftCount)
+        ];
+      }
+
+      function compactFieldParcels(fields, W, H, spacing, unit, grouping) {
+        const innerGap = unit * (.00045 + .03355 * spacing ** 1.5);
+        const groupGap = unit * .034;
+        const strength = 1 - spacing;
+        const groups = grouping === 'multiple' ? splitFieldGroups(fields, Math.round(fields.length / 3.5)) : [fields];
+        const targets = new Map();
+        const footprints = new Map(fields.map(field => {
+          const crosses = field.field.footprint;
+          return [field, {
+            x: [...crosses].sort((a, b) => a.x.min - b.x.min),
+            y: [...crosses].sort((a, b) => a.y.min - b.y.min)
+          }];
+        }));
+        const ordered = groups.flatMap(group => {
+          const center = groups.length === 1 ? { x: W / 2, y: H / 2 }
+            : {
+              x: group.reduce((sum, field) => sum + field.x, 0) / group.length,
+              y: group.reduce((sum, field) => sum + field.y, 0) / group.length
+            };
+          for (const field of group) targets.set(field, center);
+          return [...group].sort((a, b) =>
+            Math.hypot(a.x - center.x, a.y - center.y) - Math.hypot(b.x - center.x, b.y - center.y));
+        });
+        // Controlla l'ingombro dei singoli crocini per lasciare libere le rientranze.
+        function limitTravel(field, other, axis, across, direction, travel) {
+          const along = direction * (other[axis] - field[axis]);
+          const offset = other[across] - field[across];
+          const leading = direction > 0 ? 'max' : 'min';
+          const trailing = direction > 0 ? 'min' : 'max';
+          const fixed = footprints.get(other)[across];
+          for (const cross of footprints.get(field)[across]) {
+            const start = cross[across].min - innerGap;
+            const end = cross[across].max + innerGap;
+            const front = direction * cross[axis][leading];
+            for (const obstacle of fixed) {
+              if (obstacle[across].min + offset >= end) break;
+              if (obstacle[across].max + offset <= start) continue;
+              const distance = along + direction * obstacle[axis][trailing] - front;
+              if (distance >= 0) travel = Math.min(travel, Math.max(0, distance - innerGap));
+            }
+            if (travel === 0) break;
+          }
+          return travel;
+        }
+
+        function slide(field, axis, across, center, extent, maxTravel) {
+          const bounds = field.field.bounds;
+          const min = field[axis] + bounds[axis].min;
+          const max = field[axis] + bounds[axis].max;
+          const middle = (min + max) / 2;
+          const direction = Math.sign(center - middle);
+          let travel = Math.min(Math.abs(center - middle), direction > 0 ? extent - max : min, maxTravel);
+          if (travel <= 0) return 0;
+          for (const other of ordered) {
+            if (other === field) continue;
+            const sameGroup = targets.get(field) === targets.get(other);
+            const gap = sameGroup ? innerGap : groupGap;
+            const edge = other.field.bounds;
+            if (field[across] + bounds[across].max + gap <= other[across] + edge[across].min ||
+                other[across] + edge[across].max + gap <= field[across] + bounds[across].min) continue;
+            const otherMin = other[axis] + edge[axis].min;
+            const otherMax = other[axis] + edge[axis].max;
+            if (sameGroup) {
+              const beyondTravel = direction > 0 ? otherMin >= max + travel + gap : otherMax <= min - travel - gap;
+              const behind = direction > 0 ? otherMax <= min : otherMin >= max;
+              if (!beyondTravel && !behind) travel = limitTravel(field, other, axis, across, direction, travel);
+              continue;
+            }
+            if (direction > 0 && otherMin >= max) {
+              travel = Math.min(travel, otherMin - max - gap);
+            } else if (direction < 0 && otherMax <= min) {
+              travel = Math.min(travel, min - otherMax - gap);
+            }
+          }
+          const movement = Math.max(0, travel) * strength;
+          field[axis] += direction * movement;
+          return movement;
+        }
+        const diagonal = Math.hypot(W, H);
+        const step = groups.length === 1 ? Math.max(unit * .075, diagonal / 32)
+          : Math.max(unit * .035, diagonal / 55);
+        const reach = groups.length === 1 ? diagonal / 2 : Math.max(0, ...fields.map(field => {
+          const center = targets.get(field);
+          return Math.hypot(center.x - field.x, center.y - field.y);
+        }));
+        const passes = Math.ceil(reach / step) + 6;
+        for (let pass = 0; pass < passes; pass++) {
+          let moved = 0;
+          for (const field of ordered) {
+            const { x, y } = targets.get(field);
+            // Alterna gli assi per avvicinare i campi al centro di ogni gruppo senza allinearli.
+            const { bounds } = field.field;
+            const dx = Math.abs(x - field.x - (bounds.x.min + bounds.x.max) / 2);
+            const dy = Math.abs(y - field.y - (bounds.y.min + bounds.y.max) / 2);
+            const fraction = Math.min(1, step / Math.hypot(dx, dy));
+            if (pass % 2 === 0) {
+              moved += slide(field, 'x', 'y', x, W, dx * fraction);
+              moved += slide(field, 'y', 'x', y, H, dy * fraction);
+            } else {
+              moved += slide(field, 'y', 'x', y, H, dy * fraction);
+              moved += slide(field, 'x', 'y', x, W, dx * fraction);
+            }
+          }
+          if (moved < .001) break;
+        }
       }
 
       function makeFieldParcels(effect, W, H, baseUnit, rng) {
@@ -448,7 +601,12 @@
         const target = 8 + Math.round(effect.intensity * .115);
         const fields = [];
         const pitch = baseUnit * .92;
-        for (let attempt = 0; fields.length < target && attempt < target * 35; attempt++) {
+        const spacing = (effect.fieldSpacing ?? 25) / 100;
+        // Parti dalla disposizione a distanza 100 e avvicina le stesse parcelle.
+        const gap = unit * .034;
+        const maxAttempts = target * 80;
+        const stroke = Math.max(.55, pitch * .138);
+        for (let attempt = 0; fields.length < target && attempt < maxAttempts; attempt++) {
           const { ratio, points } = STUDIO_FIELD_OUTLINES[Math.floor(rng() * STUDIO_FIELD_OUTLINES.length)];
           const size = unit * (.095 + rng() * .117) * Math.max(.54, 1 - attempt / (target * 76));
           const w = size * Math.sqrt(ratio), h = size / Math.sqrt(ratio);
@@ -457,19 +615,20 @@
           const padding = pitch * .45 * (c + v);
           const hw = (w * c + h * v) / 2 + padding;
           const hh = (w * v + h * c) / 2 + padding;
-          const gap = unit * .010;
           if ((hw + gap) * 2 >= W || (hh + gap) * 2 >= H) continue;
           const x = hw + gap + (W - 2 * (hw + gap)) * rng();
           const y = hh + gap + (H - 2 * (hh + gap)) * rng();
           if (fields.some(field => Math.abs(x - field.x) < hw + field.hw + gap &&
             Math.abs(y - field.y) < hh + field.hh + gap)) continue;
 
-          const grid = fieldCrosses(points, w, h, pitch);
+          const { grid, bounds, footprint } = fieldCrosses(points, w, h, pitch, rot, stroke);
           if (!grid) continue;
           fields.push({ shape: effect.shape, color: effect.color, x, y, hw, hh, rot,
             size, order: y / H, rank: rng(),
-            field: { grid, mesh: new Path2D(grid), stroke: Math.max(.55, pitch * .138) } });
+            field: { grid, bounds, footprint, mesh: new Path2D(grid), stroke } });
         }
+        if (spacing < 1) compactFieldParcels(fields, W, H, spacing, unit, effect.fieldGrouping);
+        for (const item of fields) item.order = item.y / H;
         const count = Math.round(fields.length * effect.brownfield / 100);
         for (const item of [...fields].sort((a, b) => a.rank - b.rank).slice(0, count)) {
           item.color = STUDIO_EFFECT_COLORS.brownfield;
@@ -1563,7 +1722,25 @@
       function positionLayer(source, position, W, H) {
         const dx = (position?.x ?? 0) * W;
         const dy = (position?.y ?? 0) * H;
+        const angle = position?.angle ?? 0;
+        let rotation;
+        if (angle && (source.items.length || source.lines.length)) {
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          function include(x, y) {
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+          for (const { x, y } of source.items) include(x, y);
+          for (const { x1, y1, x2, y2 } of source.lines) {
+            include(x1, y1);
+            include(x2, y2);
+          }
+          rotation = { angle, x: (minX + maxX) / 2 + dx, y: (minY + maxY) / 2 + dy };
+        }
         return {
+          rotation,
           items: source.items.map(item => ({ ...item, x: item.x + dx, y: item.y + dy })),
           lines: source.lines.map(line => ({
             ...line, x1: line.x1 + dx, y1: line.y1 + dy, x2: line.x2 + dx, y2: line.y2 + dy
@@ -1601,6 +1778,7 @@
         });
         if (!category) updateMoveControls();
         renderPositionedLayers();
+        updateVideoEffectOptions();
       }
 
       function renderPositionedLayers() {
@@ -1678,9 +1856,9 @@
             anim.alpha = progress > 0.87 * rank + .024 ? 0.95 : 0;
             break;
           case 'emissioni': {
-            const level = effectLevel(effect.intensity);
-            const visibility = Math.min(1, progress * 2) * Math.min(1, progress * level * 2);
-            anim.alpha = visibility === 0 ? 0 : 0.72 * visibility * emissionVisibility(item, level, time);
+            // La timeline accende o spegne ogni quadratino; la nube mantiene il suo movimento.
+            const enabled = progress > 0 && (progress >= 1 || item.glitchDelay < progress);
+            anim.alpha = enabled ? .72 * emissionVisibility(item, effectLevel(effect.intensity), time) : 0;
             break;
           }
           case 'comunita': {
@@ -1729,12 +1907,11 @@
         return state.anim.style === 'simulator' || isContinuousMode();
       }
 
-      function computeItemAnim(item, globalProgress, W, H, effect, time, simulatorMotion = usesSimulatorMotion()) {
+      function computeItemAnim(item, globalProgress, W, H, effect, time, simulatorMotion, style) {
         if (simulatorMotion) return simulatorItemAnim(item, globalProgress, effect, time);
         if (globalProgress >= 0.999) return { alpha: 1, scale: 1, dx: 0, dy: 0 };
         if (globalProgress <= 0.001) return { alpha: 0, scale: 0, dx: 0, dy: 0 };
 
-        const style = state.anim.style;
         let delay = item.order;
 
         if (style === 'plotter-glitch') {
@@ -1823,36 +2000,39 @@
         return AQUIFER_COLORS[Math.round(dirt * AQUIFER_COLOR_STEPS)][Math.round(shade * AQUIFER_FLOW_STEPS)];
       }
 
-      function clipAquiferRibbon(ctx, ribbon, flow) {
-        const { clip, upper, lower, distances } = ribbon;
-        if (flow >= 1) {
-          ctx.clip(clip);
-        } else {
-          const distance = flow * distances.at(-1);
-          const end = distances.findIndex(value => value >= distance);
-          const last = end - 1;
-          const fraction = (distance - distances[last]) / (distances[end] - distances[last]);
-          ctx.beginPath();
-          ctx.moveTo(upper[0].x, upper[0].y);
-          for (let i = 1; i <= last; i++) ctx.lineTo(upper[i].x, upper[i].y);
-          for (const bank of [upper, lower]) {
-            ctx.lineTo(bank[last].x + (bank[end].x - bank[last].x) * fraction,
-              bank[last].y + (bank[end].y - bank[last].y) * fraction);
-          }
-          for (let i = last; i >= 0; i--) ctx.lineTo(lower[i].x, lower[i].y);
-          ctx.closePath();
-          ctx.clip();
-        }
+      function getAquiferFront({ upper, lower, distances }, flow) {
+        const distance = flow * distances.at(-1);
+        const end = distances.findIndex(value => value >= distance);
+        const last = end - 1;
+        const fraction = (distance - distances[last]) / (distances[end] - distances[last]);
+        const tip = bank => ({
+          x: bank[last].x + (bank[end].x - bank[last].x) * fraction,
+          y: bank[last].y + (bank[end].y - bank[last].y) * fraction
+        });
+        return [...upper.slice(0, end), tip(upper), tip(lower), ...lower.slice(0, end).reverse()];
+      }
+
+      function aquiferFlow(item, progress) {
+        const delay = item.order * .38;
+        return clamp((progress - delay) / (1 - delay), 0, 1);
       }
 
       function drawAquiferSimulator(ctx, item, progress, contamination, time) {
-        const delay = item.order * .38;
-        const flow = clamp((progress - delay) / (1 - delay), 0, 1);
+        const flow = aquiferFlow(item, progress);
         if (!flow) return;
         ctx.save();
         ctx.translate(item.x, item.y);
         if (item.rot) ctx.rotate(item.rot);
-        clipAquiferRibbon(ctx, item.ribbon, flow);
+        if (flow >= 1) {
+          ctx.clip(item.ribbon.clip);
+        } else {
+          const [first, ...rest] = getAquiferFront(item.ribbon, flow);
+          ctx.beginPath();
+          ctx.moveTo(first.x, first.y);
+          for (const { x, y } of rest) ctx.lineTo(x, y);
+          ctx.closePath();
+          ctx.clip();
+        }
         ctx.globalAlpha = .95;
         for (const strip of item.ribbon.strips) {
           ctx.fillStyle = aquiferColor(strip.reach, contamination, time, item.order);
@@ -2022,7 +2202,8 @@
         const height = block.size + (lineCount - 1) * block.size * 1.1;
         const offset = block.vertical === 'bottom' ? Math.max(0, cellHeight - height) : 0;
         return {
-          x: inset + (column - 1) * (cellWidth + gutter),
+          x: inset + (column - 1) * (cellWidth + gutter)
+            + cellWidth * ({ left: 0, center: .5, right: 1 }[block.align] ?? 0),
           y: inset + (row - 1) * (cellHeight + gutter) + offset + block.size * 0.84
         };
       }
@@ -2046,7 +2227,7 @@
           const origin = textOrigin(block, grid, textLines.length, col, row);
           return textLines.map((text, i) => ({
             text, x: origin.x, y: origin.y + i * block.size * 1.1,
-            font: block.font, size: block.size, color
+            font: block.font, size: block.size, align: block.align ?? 'left', color
           }));
         });
         return { logo, lines };
@@ -2055,7 +2236,7 @@
       function measureTextBlock(ctx, block, lines) {
         ctx.save();
         ctx.font = textFont(block);
-        ctx.textAlign = 'left';
+        ctx.textAlign = block.align ?? 'left';
         ctx.textBaseline = 'alphabetic';
         const bounds = { left: 0, right: 0, top: 0, bottom: 0 };
         lines.forEach((line, index) => {
@@ -2063,7 +2244,7 @@
           const metrics = ctx.measureText(line);
           const baseline = index * block.size * 1.1;
           bounds.left = Math.min(bounds.left, -metrics.actualBoundingBoxLeft);
-          bounds.right = Math.max(bounds.right, metrics.width, metrics.actualBoundingBoxRight);
+          bounds.right = Math.max(bounds.right, metrics.actualBoundingBoxRight);
           bounds.top = Math.min(bounds.top, baseline - metrics.actualBoundingBoxAscent);
           bounds.bottom = Math.max(bounds.bottom, baseline + metrics.actualBoundingBoxDescent);
         });
@@ -2136,8 +2317,12 @@
         return true;
       }
 
+      function getTypographyAlpha(progress) {
+        return clamp(progress * 1.4, 0, 1);
+      }
+
       function drawTypographyCanvas(ctx, artwork, progress) {
-        const alpha = clamp(progress * 1.4, 0, 1);
+        const alpha = getTypographyAlpha(progress);
         if (alpha <= 0.01 || (!artwork.logo && !artwork.lines.length)) return;
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -2153,7 +2338,7 @@
           ctx.restore();
         }
         for (const line of artwork.lines) {
-          ctx.textAlign = 'left';
+          ctx.textAlign = line.align;
           ctx.font = textFont(line);
           ctx.fillStyle = line.color;
           ctx.fillText(line.text, line.x, line.y);
@@ -2161,7 +2346,7 @@
         ctx.restore();
       }
 
-      function drawAcousticHatch(ctx, line, progress, time) {
+      function getAcousticHatch(line, progress, time) {
         if (progress === 0) return;
         const { start, end, seam, gap, phases } = line.acoustic;
         const coordinates = [
@@ -2183,18 +2368,23 @@
         }
         if (coordinates.every(point => point.alpha <= 0.001)) return;
 
+        const front = coordinates.map(({ x, y, halfWidth }) => [x + nx * halfWidth, y + ny * halfWidth]);
+        const back = coordinates.map(({ x, y, halfWidth }) => [x - nx * halfWidth, y - ny * halfWidth]).reverse();
+        return { coordinates, points: [...front, ...back] };
+      }
+
+      function drawAcousticHatch(ctx, line, progress, time) {
+        const hatch = getAcousticHatch(line, progress, time);
+        if (!hatch) return;
+        const { coordinates, points } = hatch;
         const [first, , last] = coordinates;
         const gradient = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
         ctx.beginPath();
-        ctx.moveTo(first.x + nx * first.halfWidth, first.y + ny * first.halfWidth);
+        ctx.moveTo(...points[0]);
+        for (const point of points.slice(1)) ctx.lineTo(...point);
         for (const point of coordinates) {
           const alpha = Math.round(point.alpha * 255).toString(16).padStart(2, '0');
           gradient.addColorStop(point.t, line.color + alpha);
-          ctx.lineTo(point.x + nx * point.halfWidth, point.y + ny * point.halfWidth);
-        }
-        for (let i = coordinates.length - 1; i >= 0; i--) {
-          const { x, y, halfWidth } = coordinates[i];
-          ctx.lineTo(x - nx * halfWidth, y - ny * halfWidth);
         }
         ctx.closePath();
         ctx.save();
@@ -2203,23 +2393,46 @@
         ctx.restore();
       }
 
-      function getConnectorPaint(ctx, line, anim, time, simulatorMotion) {
-        if (!simulatorMotion || !line.motionSpan) {
-          return motionColor(line.color, anim);
-        }
-        const gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
+      function getConnectorStops(line, time) {
         const [start, end] = line.motionSpan;
         const samples = Math.max(2, Math.ceil(Math.abs(end - start) * 24));
-        for (let i = 0; i <= samples; i++) {
+        return Array.from({ length: samples + 1 }, (_, i) => {
           const t = i / samples;
           const light = pylonImpulse(start + (end - start) * t, time);
-          gradient.addColorStop(t, motionColor(line.color, { light }));
+          return { t, color: motionColor(line.color, { light }) };
+        });
+      }
+
+      function getConnectorPaint(ctx, line, anim, time, simulatorMotion) {
+        if (!simulatorMotion || !line.motionSpan) return motionColor(line.color, anim);
+        const gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
+        for (const { t, color } of getConnectorStops(line, time)) {
+          gradient.addColorStop(t, color);
         }
         return gradient;
       }
 
+      function connectorAnimation(line, W, H, effect, { progress, time, simulatorMotion, style }) {
+        const { x1, y1, x2, y2, order, glitchDelay } = line;
+        const mid = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, order, glitchDelay };
+        return computeItemAnim(mid, progress, W, H, effect, time, simulatorMotion, style);
+      }
+
+      // L'export SVG usa i tempi dell'ultimo disegno sull'anteprima, anche durante la riproduzione.
+      let previewFrame;
+
+      function animationFrame(progress, time) {
+        const simulatorMotion = usesSimulatorMotion();
+        const effectsPreview = state.anim.mode === 'effects-preview';
+        return {
+          progress, time, simulatorMotion, style: state.anim.style,
+          acousticTime: effectsPreview ? state.anim.previewTime : simulatorMotion ? time : null,
+          contamination: state.aquiferContamination
+        };
+      }
+
       function renderCanvas(progress, targetCanvas = canvas, pixelSize, background = state.background,
-        time = state.anim.motionTime) {
+        time = state.anim.motionTime, frame = animationFrame(progress, time), effectIds) {
         const { width: W, height: H } = FORMATS[state.format];
         const [pixelWidth, pixelHeight] = pixelSize ?? [W, H];
         if (targetCanvas.width !== pixelWidth || targetCanvas.height !== pixelHeight) {
@@ -2237,24 +2450,27 @@
           ctx.fillRect(0, 0, W, H);
         }
 
-        const artwork = getTypographyArtwork(W, H);
-        const simulatorMotion = usesSimulatorMotion();
-        const effectsPreview = state.anim.mode === 'effects-preview';
+        const { simulatorMotion, acousticTime, contamination, style } = frame;
+        if (targetCanvas === canvas) previewFrame = frame;
         // Draw all active layers
         state.layers.forEach((layer, effectId) => {
+          if (effectIds && !effectIds.has(effectId)) return;
           const effect = state.effects.find(entry => entry.id === effectId);
+          if (layer.rotation) {
+            const { x, y, angle } = layer.rotation;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle * Math.PI / 180);
+            ctx.translate(-x, -y);
+          }
           // 1. Connector lines (e.g. Tralicci vectors)
           for (let i = 0; i < layer.lines.length; i++) {
             const ln = layer.lines[i];
-            if ((simulatorMotion || effectsPreview) && ln.acoustic) {
-              drawAcousticHatch(ctx, ln, progress, effectsPreview ? state.anim.previewTime : time);
+            if (acousticTime !== null && ln.acoustic) {
+              drawAcousticHatch(ctx, ln, progress, acousticTime);
               continue;
             }
-            const mid = {
-              x: (ln.x1 + ln.x2) / 2, y: (ln.y1 + ln.y2) / 2,
-              order: ln.order, glitchDelay: ln.glitchDelay
-            };
-            const anim = computeItemAnim(mid, progress, W, H, effect, time, simulatorMotion);
+            const anim = connectorAnimation(ln, W, H, effect, frame);
             if (anim.alpha <= 0.01) continue;
 
             ctx.save();
@@ -2275,30 +2491,38 @@
           for (let i = 0; i < layer.items.length; i++) {
             const item = layer.items[i];
             if (item.ribbon) {
-              drawAquiferSimulator(ctx, item, progress, state.aquiferContamination, simulatorMotion ? time : null);
+              drawAquiferSimulator(ctx, item, progress, contamination, simulatorMotion ? time : null);
               continue;
             }
-            const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion);
+            const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion, style);
             drawShapeCanvas(ctx, item, anim);
           }
+          if (layer.rotation) ctx.restore();
         });
 
         // 3. Optional Typography Overlay
-        drawTypographyCanvas(ctx, artwork, progress);
+        if (!effectIds) drawTypographyCanvas(ctx, getTypographyArtwork(W, H), progress);
       }
 
       /* ======================================================================
          9. MOTION LOOP (60FPS RAF)
          ====================================================================== */
 
+      const INTRO_SECONDS = 1.8;
+      const OUTRO_SECONDS = 1.5;
+
       function animTick(now) {
         if (!state.anim.lastTime) state.anim.lastTime = now;
         const dt = Math.min(0.05, (now - state.anim.lastTime) / 1000);
         state.anim.lastTime = now;
+        if (state.anim.isRecording) {
+          requestAnimationFrame(animTick);
+          return;
+        }
 
         const speed = state.anim.speed;
-        const inDur = 1.8 / speed;
-        const outDur = 1.5 / speed;
+        const inDur = INTRO_SECONDS / speed;
+        const outDur = OUTRO_SECONDS / speed;
         const holdDur = 1.2 / speed;
         const pauseDur = 0.45 / speed;
 
@@ -2318,11 +2542,6 @@
           }
         } else if (state.anim.mode === 'continuous') {
           needsRender = true;
-          if (state.anim.recordingEnd !== null && state.anim.motionTime >= state.anim.recordingEnd) {
-            state.anim.motionTime = state.anim.recordingEnd;
-            finishVideoRecording();
-            needsRender = false;
-          }
         } else if (state.anim.mode === 'in') {
           state.anim.progress = Math.min(1, state.anim.progress + dt / inDur);
           needsRender = true;
@@ -2358,13 +2577,9 @@
             state.anim.progress = Math.max(0, state.anim.progress - dt / outDur);
             needsRender = true;
             if (state.anim.progress <= 0) {
-              if (state.anim.isRecording) {
-                finishVideoRecording();
-              } else {
-                state.anim.phase = 'pause';
-                state.anim.phaseTimer = 0;
-                updateAnimStatusUI('PAUSA');
-              }
+              state.anim.phase = 'pause';
+              state.anim.phaseTimer = 0;
+              updateAnimStatusUI('PAUSA');
             }
           } else if (state.anim.phase === 'pause') {
             state.anim.phaseTimer += dt;
@@ -2420,13 +2635,24 @@
          10. EXPORT ENGINE: LAYERED SVG, HIGH-RES PNG, WEBM VIDEO
          ====================================================================== */
 
-      function buildSVGString() {
+      function buildSVGString(frame = previewFrame ?? animationFrame(state.anim.progress, state.anim.motionTime)) {
         const { width: W, height: H, printSize } = FORMATS[state.format];
+        const { progress, time, simulatorMotion, acousticTime, contamination, style } = frame;
         const bgInfo = STUDIO_BACKGROUNDS[state.background];
         const r = n => Number(n.toFixed(2));
+        const opacity = value => value === 1 ? '' : ` opacity="${value.toFixed(4)}"`;
+        const pointsAttr = points => points.map(([x, y]) => `${r(x)},${r(y)}`).join(' ');
         const artwork = getTypographyArtwork(W, H);
 
-        let parts = [];
+        const parts = [];
+        function gradient(id, { x: x1, y: y1 }, { x: x2, y: y2 }, stops) {
+          parts.push(`    <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}">`);
+          for (const { t, color, alpha } of stops) {
+            parts.push(`      <stop offset="${t}" stop-color="${color}"${alpha === undefined ? '' : ` stop-opacity="${alpha}"`}/>`);
+          }
+          parts.push('    </linearGradient></defs>');
+          return `url(#${id})`;
+        }
         parts.push(`<?xml version="1.0" encoding="UTF-8"?>`);
         const [width, height] = printSize ? printSize.map(cm => cm + 'cm') : [W, H];
         parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${width}" height="${height}" overflow="hidden">`);
@@ -2438,132 +2664,166 @@
         state.layers.forEach((layer, effectId) => {
           const eff = state.effects.find(e => e.id === effectId);
           if (layer.items.length === 0 && layer.lines.length === 0) return;
-          parts.push(`  <g id="${effectId}" data-name="${eff.name}">`);
+          const groupStart = parts.length;
+          const rotation = layer.rotation;
+          const transform = rotation ? ` transform="rotate(${rotation.angle} ${r(rotation.x)} ${r(rotation.y)})"` : '';
+          parts.push(`  <g id="${effectId}" data-name="${eff.name}"${transform}>`);
 
           // Connector lines
-          for (const ln of layer.lines) {
+          for (const [index, ln] of layer.lines.entries()) {
+            if (acousticTime !== null && ln.acoustic) {
+              const hatch = getAcousticHatch(ln, progress, acousticTime);
+              if (!hatch) continue;
+              const [first, , last] = hatch.coordinates;
+              const stops = hatch.coordinates.map(({ t, alpha }) => ({
+                t, alpha: Math.round(alpha * 255) / 255, color: ln.color
+              }));
+              const fill = gradient(`${effectId}-hatch-${index}`, first, last, stops);
+              parts.push(`    <polygon points="${pointsAttr(hatch.points)}" fill="${fill}"/>`);
+              continue;
+            }
+            const anim = connectorAnimation(ln, W, H, eff, frame);
+            if (anim.alpha <= 0.01) continue;
+            const end = Math.min(1, anim.scale);
+            const x2 = ln.x1 + (ln.x2 - ln.x1) * end;
+            const y2 = ln.y1 + (ln.y2 - ln.y1) * end;
+            const paint = simulatorMotion && ln.motionSpan
+              ? gradient(`${effectId}-line-${index}`, { x: ln.x1, y: ln.y1 }, { x: ln.x2, y: ln.y2 }, getConnectorStops(ln, time))
+              : motionColor(ln.color, anim);
             const dash = effectId === 'tralicci' ? ` stroke-dasharray="${getPylonDash(ln).map(r).join(' ')}"` : '';
-            parts.push(`    <line x1="${r(ln.x1)}" y1="${r(ln.y1)}" x2="${r(ln.x2)}" y2="${r(ln.y2)}" stroke="${ln.color}" stroke-width="${r(ln.strokeWidth)}" stroke-opacity="${ln.opacity ?? 0.85}"${dash}/>`);
+            parts.push(`    <line x1="${r(ln.x1)}" y1="${r(ln.y1)}" x2="${r(x2)}" y2="${r(y2)}" stroke="${paint}" stroke-width="${r(ln.strokeWidth * (anim.strokeScale ?? 1))}"${opacity(anim.alpha * (ln.opacity ?? .85))}${dash}/>`);
           }
 
           // Micro-geometries
           for (const [itemIndex, item] of layer.items.entries()) {
             const s = item.size;
             const rotDeg = item.rot ? r(item.rot * 180 / Math.PI) : 0;
-            const transform = `translate(${r(item.x)},${r(item.y)})${rotDeg ? ` rotate(${rotDeg})` : ''}`;
-            const tf = ` transform="${transform}"`;
             if (item.ribbon) {
+              const flow = aquiferFlow(item, progress);
+              if (!flow) continue;
               const ribbon = item.ribbon;
               const clipId = `${effectId}-ribbon-${itemIndex}`;
-              parts.push(`    <defs><clipPath id="${clipId}"><path d="${ribbon.outline}"/></clipPath></defs>`);
-              parts.push(`    <g${tf} clip-path="url(#${clipId})">`);
+              const outline = flow >= 1 ? ribbon.outline
+                : `M${pointsAttr(getAquiferFront(ribbon, flow).map(({ x, y }) => [x, y]))}Z`;
+              parts.push(`    <defs><clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs>`);
+              parts.push(`    <g transform="translate(${r(item.x)},${r(item.y)}) rotate(${rotDeg})" clip-path="url(#${clipId})">`);
               const bands = new Map();
               for (const strip of ribbon.strips) {
-                const color = aquiferColor(strip.reach, state.aquiferContamination, null, item.order);
+                const color = aquiferColor(strip.reach, contamination, simulatorMotion ? time : null, item.order);
                 bands.set(color, (bands.get(color) ?? '') + strip.d);
               }
               for (const [color, d] of bands) parts.push(`      <path d="${d}" fill="${color}" opacity=".95"/>`);
               parts.push('    </g>');
               continue;
             }
+            const anim = computeItemAnim(item, progress, W, H, eff, time, simulatorMotion, style);
+            if (anim.alpha <= 0.01 || anim.scale <= 0.01) continue;
+            const transform = `translate(${r(item.x + anim.dx)},${r(item.y + anim.dy)})`
+              + (rotDeg ? ` rotate(${rotDeg})` : '') + (anim.scale === 1 ? '' : ` scale(${anim.scale})`);
+            const alpha = opacity(anim.alpha * (item.opacity ?? 1));
+            const tf = ` transform="${transform}"${alpha}`;
+            const color = motionColor(item.color, anim);
             const motif = getVectorMotif(item);
             if (motif) {
               const scaled = `${transform} scale(${r(item.w)},${r(item.h)})`;
               for (const stroke of motif) {
                 const strokeWidth = getMotifStrokeWidth(item, stroke);
                 const paint = strokeWidth
-                  ? `fill="none" stroke="${item.color}" stroke-width="${strokeWidth}"`
-                  : `fill="${stroke.fill || item.color}"`;
-                const opacity = item.opacity === undefined ? '' : ` opacity="${item.opacity.toFixed(4)}"`;
-                parts.push(`    <path transform="${scaled}" d="${stroke.d}" ${paint}${opacity}/>`);
+                  ? `fill="none" stroke="${color}" stroke-width="${strokeWidth}"`
+                  : `fill="${motionColor(stroke.fill || item.color, anim)}"`;
+                parts.push(`    <path transform="${scaled}" d="${stroke.d}" ${paint}${alpha}/>`);
               }
               continue;
             }
 
             switch (item.shape) {
               case 'bar':
-                parts.push(`    <rect${tf} x="${r(-item.w/2)}" y="${r(-item.h/2)}" width="${r(item.w)}" height="${r(item.h)}" fill="${item.color}"/>`);
+                parts.push(`    <rect${tf} x="${r(-item.w/2)}" y="${r(-item.h/2)}" width="${r(item.w)}" height="${r(item.h)}" fill="${color}"/>`);
                 break;
               case 'capsule':
-                parts.push(`    <rect${tf} x="${r(-item.w/2)}" y="${r(-item.h/2)}" width="${r(item.w)}" height="${r(item.h)}" rx="${r(item.h/2)}" fill="${item.color}"/>`);
+                parts.push(`    <rect${tf} x="${r(-item.w/2)}" y="${r(-item.h/2)}" width="${r(item.w)}" height="${r(item.h)}" rx="${r(item.h/2)}" fill="${color}"/>`);
                 break;
               case 'triangle': {
                 const tr = s * 0.62;
                 const pts = `0,${r(-tr)} ${r(tr*0.86)},${r(tr*0.7)} ${r(-tr*0.86)},${r(tr*0.7)}`;
-                parts.push(`    <polygon${tf} points="${pts}" fill="${item.color}"/>`);
+                parts.push(`    <polygon${tf} points="${pts}" fill="${color}"/>`);
                 break;
               }
               case 'field-grid': {
                 const { grid, stroke } = item.field;
-                parts.push(`    <path${tf} d="${grid}" fill="none" stroke="${item.color}" stroke-width="${r(stroke)}"/>`);
+                parts.push(`    <path${tf} d="${grid}" fill="none" stroke="${color}" stroke-width="${r(stroke)}"/>`);
                 break;
               }
               case 'community-dot': {
-                if (item.spike <= .001) parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s / 2)}" fill="${item.color}"/>`);
+                const spike = anim.spike ?? item.spike;
+                if (spike <= .001) parts.push(`    <circle${tf} r="${r(s / 2)}" fill="${color}"/>`);
                 else {
-                  const pts = communityOutline(s, item.spike).map(([x, y]) => `${r(x)},${r(y)}`).join(' ');
-                  parts.push(`    <polygon${tf} points="${pts}" fill="${item.color}"/>`);
+                  const pts = pointsAttr(communityOutline(s, spike));
+                  parts.push(`    <polygon${tf} points="${pts}" fill="${color}"/>`);
                 }
                 break;
               }
               case 'job-circle':
-                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s * JOB_RADIUS_RATIO)}" fill="#FFFFFF" stroke="${item.color}" stroke-width="${r(s * JOB_STROKE_RATIO)}"/>`);
+                parts.push(`    <circle${tf} r="${r(s * JOB_RADIUS_RATIO)}" fill="#FFFFFF" stroke="${color}" stroke-width="${r(s * JOB_STROKE_RATIO)}"/>`);
                 break;
               case 'flora-dot':
-                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s * FLORA_RADIUS_RATIO)}" fill="${item.color}"/>`);
+                parts.push(`    <circle${tf} r="${r(s * FLORA_RADIUS_RATIO)}" fill="${color}"/>`);
                 break;
               case 'hollow-circle': {
                 const sw = r(Math.max(1.6, s * 0.22));
-                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s*0.45)}" fill="none" stroke="${item.color}" stroke-width="${sw}"/>`);
+                parts.push(`    <circle${tf} r="${r(s*0.45)}" fill="none" stroke="${color}" stroke-width="${sw}"/>`);
                 break;
               }
               case 'plus': {
                 const arm = r(s * 0.56);
                 const sw = r(Math.max(2.2, s * 0.28));
-                parts.push(`    <path${tf} d="M${-arm},0 H${arm} M0,${-arm} V${arm}" stroke="${item.color}" stroke-width="${sw}" fill="none"/>`);
+                parts.push(`    <path${tf} d="M${-arm},0 H${arm} M0,${-arm} V${arm}" stroke="${color}" stroke-width="${sw}" fill="none"/>`);
                 break;
               }
               case 'zigzag': {
                 const w = item.w * 0.5, h = item.h * 0.45;
                 const sw = r(Math.max(1.8, s * 0.2));
                 const pts = `${r(-w)},${r(h)} ${r(-w*0.33)},${r(-h)} ${r(w*0.33)},${r(h)} ${r(w)},${r(-h)}`;
-                parts.push(`    <polyline${tf} points="${pts}" fill="none" stroke="${item.color}" stroke-width="${sw}"/>`);
+                parts.push(`    <polyline${tf} points="${pts}" fill="none" stroke="${color}" stroke-width="${sw}"/>`);
                 break;
               }
               case 'hollow-rect': {
                 const sw = r(Math.max(1.6, s * 0.18));
-                parts.push(`    <rect${tf} x="${r(-item.w/2)}" y="${r(-item.h/2)}" width="${r(item.w)}" height="${r(item.h)}" fill="none" stroke="${item.color}" stroke-width="${sw}"/>`);
+                parts.push(`    <rect${tf} x="${r(-item.w/2)}" y="${r(-item.h/2)}" width="${r(item.w)}" height="${r(item.h)}" fill="none" stroke="${color}" stroke-width="${sw}"/>`);
                 break;
               }
               case 'square':
-                parts.push(`    <rect x="${r(item.x - s/2)}" y="${r(item.y - s/2)}" width="${r(s)}" height="${r(s)}" fill="${item.color}"/>`);
+                parts.push(`    <rect${tf} x="${r(-s/2)}" y="${r(-s/2)}" width="${r(s)}" height="${r(s)}" fill="${color}"/>`);
                 break;
               case 'halftone':
-                parts.push(`    <circle cx="${r(item.x)}" cy="${r(item.y)}" r="${r(s * HALFTONE_RADIUS_RATIO)}" fill="${item.color}"/>`);
+                parts.push(`    <circle${tf} r="${r(s * HALFTONE_RADIUS_RATIO)}" fill="${color}"/>`);
                 break;
               case 'wave': {
                 const hw = item.w / 2;
                 const sw = r(Math.max(1.6, item.h));
                 const d = `M${r(-hw)},0 Q${r(-hw*0.5)},${r(-item.h*1.1)} 0,0 Q${r(hw*0.5)},${r(item.h*1.1)} ${r(hw)},0`;
-                parts.push(`    <path${tf} d="${d}" fill="none" stroke="${item.color}" stroke-width="${sw}"/>`);
+                parts.push(`    <path${tf} d="${d}" fill="none" stroke="${color}" stroke-width="${sw}"/>`);
                 break;
               }
             }
           }
-          parts.push(`  </g>`);
+          if (parts.length === groupStart + 1) parts.pop();
+          else parts.push('  </g>');
         });
 
-        if (artwork.logo || artwork.lines.length) {
+        const typographyAlpha = getTypographyAlpha(progress);
+        if (typographyAlpha > .01 && (artwork.logo || artwork.lines.length)) {
           const esc = str => str.replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           parts.push('  <g id="typography-overlay">');
           if (artwork.logo) {
             const { x, y, scale } = artwork.logo;
             parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${state.typography.color}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)})">`);
-            for (const path of CLOUD_EDITION_LOGO.paths) parts.push(`      <path d="${path}"/>`);
+            for (const path of CLOUD_EDITION_LOGO.paths) parts.push(`      <path d="${path}"${opacity(typographyAlpha)}/>`);
             parts.push('    </g>');
           }
-          for (const {x, y, font, size, color, text} of artwork.lines) {
-            parts.push(`    <text x="${r(x)}" y="${r(y)}" xml:space="preserve" font-family="Eiffel-${font}, sans-serif" font-size="${size}" fill="${color}">${esc(text)}</text>`);
+          for (const {x, y, font, size, align, color, text} of artwork.lines) {
+            const anchor = { left: 'start', center: 'middle', right: 'end' }[align];
+            parts.push(`    <text x="${r(x)}" y="${r(y)}" text-anchor="${anchor}" xml:space="preserve" font-family="Eiffel-${font}, sans-serif" font-size="${size}" fill="${color}"${opacity(typographyAlpha)}>${esc(text)}</text>`);
           }
           parts.push('  </g>');
         }
@@ -2606,8 +2866,10 @@
 
       async function exportSVG() {
         try {
-          const svg = buildSVGString();
-          const fonts = [...new Set(state.typography.blocks.filter(block => block.text.trim()).map(block => block.font))];
+          const frame = previewFrame ?? animationFrame(state.anim.progress, state.anim.motionTime);
+          const svg = buildSVGString(frame);
+          const fonts = getTypographyAlpha(frame.progress) <= .01 ? []
+            : [...new Set(state.typography.blocks.filter(block => block.text.trim()).map(block => block.font))];
           const sources = await Promise.allSettled(fonts.map(getSVGFont));
           const rules = sources.flatMap((source, index) => source.status === 'fulfilled' ? [
             `@font-face { font-family: 'Eiffel-${fonts[index]}'; src: url('${source.value}') format('opentype'); }`
@@ -2638,7 +2900,6 @@
       }
 
       const alphaExporterUrl = new URL('video-export.js', document.currentScript.src).href;
-      let mediaRecorder = null;
       let alphaExporter;
 
       function loadAlphaExporter() {
@@ -2660,132 +2921,135 @@
         return alphaExporter;
       }
 
-      function showRecordingBadge(format) {
+      function showRecordingBadge(format, progress = 0) {
         const badge = document.getElementById('recordingBadge');
         badge.classList.toggle('hidden', !format);
         badge.classList.toggle('inline-flex', Boolean(format));
-        if (format) badge.lastChild.textContent = ' REC ' + format + '…';
+        if (format) badge.lastChild.textContent = ` ESPORTAZIONE ${format} · ${progress}%`;
       }
 
-      const CONTINUOUS_CLIP_SECONDS = 4.5;
+      const STUDIO_LOOP_SECONDS = 10;
+      const STUDIO_VIDEO_FPS = 30;
+      const STUDIO_TRANSITION_HOLD_FRAMES = STUDIO_VIDEO_FPS;
 
-      async function exportStudioAlpha() {
-        const continuous = isContinuousMode();
-        const previousMode = state.anim.mode;
-        const startTime = continuous ? state.anim.motionTime : 0;
+      function getVideoEffectIds() {
+        return state.effects.filter(({ id }) => {
+          const layer = state.layers.get(id);
+          return layer && (layer.items.length || layer.lines.length);
+        }).map(({ id }) => id);
+      }
+
+      function updateVideoEffectOptions() {
+        const select = document.getElementById('videoEffects');
+        const previous = select.value;
+        const ids = getVideoEffectIds();
+        select.replaceChildren(new Option('Tutti gli effetti attivi', ''),
+          ...ids.map(id => new Option(state.effects.find(effect => effect.id === id).name, id)));
+        select.value = ids.includes(previous) ? previous : '';
+        select.disabled = !ids.length;
+        document.getElementById('btnExportIn').disabled = select.disabled;
+        document.getElementById('btnExportOut').disabled = select.disabled;
+      }
+
+      function studioLoopFrame(index, continuous, initial, speed) {
+        const last = STUDIO_LOOP_SECONDS * STUDIO_VIDEO_FPS - 1;
+        const elapsed = STUDIO_LOOP_SECONDS * index / last;
+        if (continuous) {
+          const cycle = .5 - .5 * Math.cos(2 * Math.PI * index / last);
+          const time = initial.time + cycle * STUDIO_LOOP_SECONDS * speed / Math.PI;
+          return { ...initial, progress: 1, time, acousticTime: time };
+        }
+        const progress = clamp(Math.min(elapsed * speed / INTRO_SECONDS, (STUDIO_LOOP_SECONDS - elapsed) * speed / OUTRO_SECONDS), 0, 1);
+        const time = elapsed * speed;
+        return { ...initial, progress, time, acousticTime: initial.simulatorMotion ? time : null };
+      }
+
+      function studioTransitionFrame(index, motionFrames, kind, initial, duration, speed) {
+        const outgoing = kind === 'out';
+        const holdStart = outgoing ? 0 : motionFrames;
+        const holdEnd = holdStart + STUDIO_TRANSITION_HOLD_FRAMES;
+        let progress, time;
+        if (index >= holdStart && index < holdEnd) {
+          // Entrambi i clip condividono la stessa sosta, con una fase che torna al punto di partenza.
+          const fraction = (index - holdStart) / (STUDIO_TRANSITION_HOLD_FRAMES - 1);
+          const cycle = .5 - .5 * Math.cos(2 * Math.PI * fraction);
+          progress = 1;
+          time = INTRO_SECONDS + cycle * speed / Math.PI;
+        } else {
+          const fraction = (index - (outgoing ? holdEnd : 0)) / (motionFrames - 1);
+          progress = outgoing ? 1 - fraction : fraction;
+          time = (outgoing ? INTRO_SECONDS : 0) + fraction * duration;
+        }
+        return {
+          ...initial, progress, time,
+          acousticTime: initial.simulatorMotion ? time : null
+        };
+      }
+
+      async function exportStudioVideo(kind) {
+        if (state.anim.isRecording) return;
+        const format = document.getElementById('videoFormat').value;
+        const loop = kind === 'loop';
+        const continuous = loop && isContinuousMode();
+        const initial = previewFrame ?? animationFrame(state.anim.progress, state.anim.motionTime);
+        const selectedEffect = loop ? '' : document.getElementById('videoEffects').value;
+        const activeIds = loop ? [] : getVideoEffectIds();
+        const effectIds = loop ? undefined : new Set(selectedEffect ? activeIds.filter(id => id === selectedEffect) : activeIds);
+        if (effectIds?.size === 0) return;
+        const duration = kind === 'in' ? INTRO_SECONDS : OUTRO_SECONDS;
+        const speed = state.anim.speed;
+        const background = state.background;
+        const { width, height } = FORMATS[state.format];
+        const panels = ['panelEffects', 'panelCanvas', 'panelSettings'].map(id => document.getElementById(id));
+        let webm;
         state.anim.isRecording = true;
-        setAnimationMode(continuous ? 'continuous-paused' : 'static');
-        showRecordingBadge('MOV');
+        panels.forEach(panel => { panel.inert = true; });
+        showRecordingBadge(format.toUpperCase());
         try {
-          await loadAlphaExporter();
           const output = document.createElement('canvas');
-          const fps = 30;
+          const fps = STUDIO_VIDEO_FPS;
+          const motionFrames = Math.max(2, Math.round(duration * fps / speed));
+          const holdStart = kind === 'out' ? 0 : motionFrames;
+          const frameCount = loop ? STUDIO_LOOP_SECONDS * fps : motionFrames + STUDIO_TRANSITION_HOLD_FRAMES;
+          const renderedFrames = continuous ? Math.ceil(frameCount / 2) : loop ? frameCount - 1 : frameCount;
+          const alpha = background === 'transparent';
+          if (format === 'mov') await loadAlphaExporter();
+          if (format === 'webm') webm = await StudioWebM.createEncoder(width, height, fps, alpha);
+          const encode = webm?.encode ?? encodeCanvasPng;
           const frames = [];
-          const speed = state.anim.speed;
-          const inFrames = Math.ceil(1.8 * fps / speed);
-          const holdFrames = Math.ceil(1.2 * fps / speed);
-          const outFrames = Math.ceil(1.5 * fps / speed);
-          const { width, height } = FORMATS[state.format];
-          const frameCount = continuous ? Math.ceil(CONTINUOUS_CLIP_SECONDS * fps / speed) : inFrames + holdFrames + outFrames + 1;
-          for (let index = 0; index < frameCount; index++) {
-            const progress = continuous ? 1 : Math.min(1, index / inFrames, 1 - (index - inFrames - holdFrames) / outFrames);
-            renderCanvas(progress, output, [width, height], 'transparent', startTime + index * speed / fps);
-            frames.push(await encodeCanvasPng(output));
+          let previousProgress;
+          for (let index = 0; index < renderedFrames; index++) {
+            const frame = loop ? studioLoopFrame(index, continuous, initial, speed)
+              : studioTransitionFrame(index, motionFrames, kind, initial, duration, speed);
+            if (!loop && index === holdStart + STUDIO_TRANSITION_HOLD_FRAMES - 1) {
+              frames.push(frames[holdStart]);
+            } else if (!frame.simulatorMotion && frame.acousticTime === null && frame.progress === previousProgress) {
+              frames.push(frames.at(-1));
+            } else {
+              renderCanvas(frame.progress, output, [width, height], background, frame.time, frame, effectIds);
+              frames.push(await encode(output, index));
+            }
+            previousProgress = frame.progress;
+            if (index % 10 === 0) showRecordingBadge(format.toUpperCase(), Math.round(index / renderedFrames * 100));
           }
-          downloadBlob(createAlphaMovie(frames, width, height, fps), 'the-clouded-issue-motion-alpha.mov');
-          showToast('Video MOV con trasparenza esportato');
-        } catch {
-          showToast('Impossibile creare il MOV con trasparenza');
+          // Il movimento continuo ritorna lungo la stessa animazione. Intro/outro condividono il frame iniziale.
+          if (continuous) frames.push(...frames.slice(0, frameCount - renderedFrames).reverse());
+          else if (loop) frames.push(frames[0]);
+          const movie = format === 'mov' ? createAlphaMovie(frames, width, height, fps)
+            : StudioWebM.mux(frames, width, height, fps, alpha);
+          const name = loop ? 'loop-10s' : `${selectedEffect || 'tutti-gli-effetti'}-${kind}`;
+          downloadBlob(movie, `the-clouded-issue-${name}.${format}`);
+          showToast(`${loop ? 'Loop di 10 s' : kind.toUpperCase()} esportato in ${format.toUpperCase()}`);
+        } catch (error) {
+          console.error(error);
+          showToast(format === 'webm' ? 'WebM non disponibile. Prova il formato MOV.'
+            : 'Impossibile esportare il video in MOV.');
         } finally {
+          webm?.close();
           state.anim.isRecording = false;
-          if (continuous) setAnimationMode(previousMode);
+          panels.forEach(panel => { panel.inert = false; });
           showRecordingBadge();
         }
-      }
-
-      function startVideoRecording(format) {
-        if (state.anim.isRecording || mediaRecorder) return;
-        if (state.background === 'transparent') {
-          exportStudioAlpha();
-          return;
-        }
-        const mimeType = getVideoRecordingType(format);
-        const label = format.toUpperCase();
-        if (!canvas.captureStream || !mimeType) {
-          showToast('Registrazione ' + label + ' non supportata da questo browser');
-          return;
-        }
-
-        const continuous = isContinuousMode();
-        const restoreMode = continuous ? state.anim.mode : 'static';
-        let stream;
-        try {
-          stream = canvas.captureStream(60);
-          const chunks = [];
-          const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 });
-
-          recorder.ondataavailable = event => {
-            if (event.data.size) chunks.push(event.data);
-          };
-          recorder.onerror = () => {
-            mediaRecorder = null;
-            stream.getTracks().forEach(track => track.stop());
-            resetVideoRecording(restoreMode);
-            showToast('Registrazione ' + label + ' interrotta');
-          };
-          recorder.onstop = () => {
-            stream.getTracks().forEach(track => track.stop());
-            if (mediaRecorder !== recorder) return;
-            mediaRecorder = null;
-            resetVideoRecording(restoreMode);
-            if (chunks.length) {
-              downloadBlob(new Blob(chunks, { type: recorder.mimeType || mimeType }), 'the-clouded-issue-motion.' + format);
-              showToast(continuous ? 'Video con movimento continuo esportato' : 'Video ' + label + ' (IN → Sosta → OUT) esportato');
-            } else {
-              showToast('Registrazione ' + label + ' vuota');
-            }
-          };
-
-          if (!continuous) state.anim.motionTime = 0;
-          renderCanvas(continuous ? 1 : 0);
-          recorder.start();
-          mediaRecorder = recorder;
-          state.anim.isRecording = true;
-          if (continuous) {
-            setAnimationMode('continuous');
-            state.anim.recordingEnd = state.anim.motionTime + CONTINUOUS_CLIP_SECONDS;
-            updateAnimStatusUI('REC');
-          } else {
-            setAnimationMode('loop');
-            state.anim.phase = 'in';
-            state.anim.progress = 0;
-            state.anim.phaseTimer = 0;
-            updateAnimStatusUI('REC IN');
-          }
-          showRecordingBadge(label);
-          showToast('Registrazione ' + label + ' avviata');
-        } catch {
-          stream?.getTracks().forEach(track => track.stop());
-          showToast('Impossibile avviare la registrazione ' + label);
-        }
-      }
-
-      function finishVideoRecording() {
-        const continuous = isContinuousMode();
-        setAnimationMode(continuous ? 'continuous-paused' : 'static');
-        renderCanvas(continuous ? 1 : 0);
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-      }
-
-      function resetVideoRecording(mode) {
-        state.anim.isRecording = false;
-        state.anim.recordingEnd = null;
-        setAnimationMode(mode);
-        state.anim.progress = 1;
-        renderCanvas(1);
-        syncTimelineUI();
-        updateAnimStatusUI(mode === 'continuous' ? 'MOVIMENTO' : mode === 'continuous-paused' ? 'PAUSA' : 'COMPLETO');
-        showRecordingBadge();
       }
 
       /* ======================================================================
@@ -2916,6 +3180,19 @@
                 </label>`}
                 ${optionsControl}
                 ${mixControl}
+                ${eff.fieldSpacing === undefined ? '' : `
+                  <label class="flex items-center gap-2">
+                    <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Raggruppamento</span>
+                    <select class="field-grouping ${selectClasses}">
+                      <option value="single" ${eff.fieldGrouping === 'single' ? 'selected' : ''}>Unico gruppo</option>
+                      <option value="multiple" ${eff.fieldGrouping === 'multiple' ? 'selected' : ''}>Più gruppi</option>
+                    </select>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <span class="font-mono-tech text-[9px] uppercase text-[#666662] w-20 shrink-0">Distanza campi</span>
+                    <input type="range" min="0" max="100" value="${eff.fieldSpacing}" data-id="${eff.id}" data-parameter="fieldSpacing" class="tech-slider flex-1 min-w-0" />
+                    <span class="font-mono-tech text-[10px] w-7 text-right">${eff.fieldSpacing}</span>
+                  </label>`}
                 ${eff.mergeDots !== undefined ? `
                   <label class="flex items-center gap-2 text-[11px] text-[#161616] cursor-pointer">
                     <input type="checkbox" class="heat-merge" data-id="${eff.id}" ${eff.mergeDots ? 'checked' : ''} />
@@ -2959,6 +3236,12 @@
         container.querySelector('.house-style').addEventListener('change', event => {
           const effect = state.effects.find(e => e.id === 'pressione-rete');
           effect.shape = event.target.value;
+          rebuildGeometry(effect.category);
+        });
+
+        container.querySelector('.field-grouping').addEventListener('change', event => {
+          const effect = state.effects.find(e => e.id === 'consumo-suolo');
+          effect.fieldGrouping = event.target.value;
           rebuildGeometry(effect.category);
         });
 
@@ -3028,7 +3311,7 @@
         const toggle = document.getElementById('moveToggle');
         const controls = document.getElementById('moveControls');
         const select = document.getElementById('moveEffect');
-        const reset = document.getElementById('moveReset');
+        const rotation = document.getElementById('effectRotation');
         let drag = null;
         let pendingFrame = 0;
 
@@ -3048,13 +3331,18 @@
           updateStageHint();
         });
 
-        reset.addEventListener('click', () => {
+        document.getElementById('moveReset').addEventListener('click', () => {
           state.move.positions.delete(select.value);
-          reset.disabled = true;
+          syncMoveControls();
           renderPositionedLayers();
         });
-        select.addEventListener('change', () => {
-          reset.disabled = !state.move.positions.has(select.value);
+        select.addEventListener('change', syncMoveControls);
+        rotation.addEventListener('input', () => {
+          if (!generatedLayers.has(select.value) || state.anim.isRecording) return;
+          const position = state.move.positions.get(select.value) ?? { x: 0, y: 0 };
+          state.move.positions.set(select.value, { ...position, angle: Number(rotation.value) });
+          syncMoveControls();
+          schedulePreview();
         });
 
         frame.addEventListener('pointerdown', event => {
@@ -3082,8 +3370,8 @@
           const dx = (event.clientX - drag.clientX) / drag.rect.width;
           const dy = (event.clientY - drag.clientY) / drag.rect.height;
           if (!dx && !dy && !state.move.positions.has(drag.id)) return;
-          state.move.positions.set(drag.id, { x: drag.position.x + dx, y: drag.position.y + dy });
-          reset.disabled = !state.move.positions.has(select.value);
+          state.move.positions.set(drag.id, { ...drag.position, x: drag.position.x + dx, y: drag.position.y + dy });
+          syncMoveControls();
           schedulePreview();
         }
 
@@ -3110,12 +3398,22 @@
           .map(effect => new Option(effect.name, effect.id)));
         if (generatedLayers.has(previous)) select.value = previous;
         select.disabled = !select.options.length;
+        syncMoveControls();
+      }
+
+      function syncMoveControls() {
+        const select = document.getElementById('moveEffect');
+        const rotation = document.getElementById('effectRotation');
+        const angle = state.move.positions.get(select.value)?.angle ?? 0;
+        rotation.value = angle;
+        rotation.disabled = select.disabled;
+        document.getElementById('effectRotationValue').textContent = `${angle}°`;
         document.getElementById('moveReset').disabled = !state.move.positions.has(select.value);
       }
 
       function updateStageHint() {
         document.getElementById('moveHint').textContent = state.move.enabled
-          ? 'Seleziona un parametro e trascina sul foglio' : 'Trascina i testi sulla griglia';
+          ? 'Trascina sul foglio o regola la rotazione' : 'Trascina i testi sulla griglia';
       }
 
       function renderTextBlocks(focusIndex = -1) {
@@ -3141,6 +3439,9 @@
             </div>
             <label class="layout-field">Allineamento nella riga
               <select data-field="vertical"><option value="top">In alto</option><option value="bottom">In basso</option></select>
+            </label>
+            <label class="layout-field">Allineamento paragrafo
+              <select data-field="align"><option value="left">Sinistra</option><option value="center">Centro</option><option value="right">Destra</option></select>
             </label>`;
           for (const control of card.querySelectorAll('[data-field]')) {
             const field = control.dataset.field;
@@ -3268,9 +3569,252 @@
           const blocks = state.typography.blocks;
           const row = (blocks.length - 1 + state.grid.rows) % state.grid.rows + 1;
           blocks.push({ text: '', font: 'Regular', size: 36,
-            column: 1, row, vertical: 'top' });
+            column: 1, row, vertical: 'top', align: 'left' });
           renderTextBlocks(blocks.length - 1);
         });
+      }
+
+      const VISUAL_PRESETS_KEY = 'nuvola-generativa.parametri.presets.v1';
+      const CURRENT_VISUAL_KEY = 'nuvola-generativa.parametri.foglio.v1';
+      const EFFECT_PRESET_FIELDS = ['active', 'intensity', 'logic', 'shape', 'brownfield',
+        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots'];
+      const MOTION_STYLES = ['simulator', 'param-logic', 'pop-scale', 'plotter-glitch', 'wave'];
+
+      function readVisualStorage(key) {
+        try {
+          return JSON.parse(localStorage.getItem(key));
+        } catch {
+          return null;
+        }
+      }
+
+      function visualSnapshot() {
+        const { variation, format, background, categoryScales, grid, typography, anim } = state;
+        return {
+          variation, format, background, categoryScales, grid, typography,
+          aquiferContamination: previewFrame?.contamination ?? state.aquiferContamination,
+          size: { width: FORMATS[format].width, height: FORMATS[format].height },
+          customSize: { width: FORMATS.custom.width, height: FORMATS.custom.height },
+          effects: state.effects.map(effect => Object.fromEntries(
+            ['id', ...EFFECT_PRESET_FIELDS].filter(key => key in effect).map(key => [key, effect[key]])
+          )),
+          positions: [...state.move.positions],
+          motion: {
+            mode: isContinuousMode() ? 'continuous-paused' : anim.mode === 'effects-preview' ? 'effects-preview' : 'static',
+            style: anim.style, progress: anim.progress, speed: anim.speed,
+            time: previewFrame?.time ?? anim.motionTime, previewTime: previewFrame?.acousticTime ?? anim.previewTime
+          }
+        };
+      }
+
+      function presetNumber(value, fallback, min, max) {
+        return Number.isFinite(value) ? clamp(value, min, max) : fallback;
+      }
+
+      function setCustomFormat(width, height) {
+        FORMATS.custom = { width, height, label: `${width} × ${height} px` };
+      }
+
+      function restoreVisualSnapshot(saved) {
+        if (!saved || typeof saved !== 'object' || !Number.isInteger(saved.variation)) return false;
+        state.variation = saved.variation >>> 0;
+        state.background = Object.hasOwn(STUDIO_BACKGROUNDS, saved.background) ? saved.background : 'paper';
+        const format = Object.hasOwn(FORMATS, saved.format) ? saved.format : 'a4';
+        const width = Math.round(presetNumber(saved.size?.width, FORMATS[format].width, 64, 4096));
+        const height = Math.round(presetNumber(saved.size?.height, FORMATS[format].height, 64, 4096));
+        if (width === FORMATS[format].width && height === FORMATS[format].height && format !== 'custom') {
+          state.format = format;
+          setCustomFormat(Math.round(presetNumber(saved.customSize?.width, 1200, 64, 4096)),
+            Math.round(presetNumber(saved.customSize?.height, 1200, 64, 4096)));
+        } else {
+          state.format = 'custom';
+          setCustomFormat(width, height);
+        }
+        state.grid = {
+          visible: saved.grid?.visible === true,
+          columns: Math.round(presetNumber(saved.grid?.columns, 5, 1, 12)),
+          rows: Math.round(presetNumber(saved.grid?.rows, 5, 1, 12)),
+          gap: presetNumber(saved.grid?.gap, 1.25, 0, 5),
+          margin: presetNumber(saved.grid?.margin, 3, 0, 15)
+        };
+        for (const { id } of CATEGORIES) state.categoryScales[id] = presetNumber(saved.categoryScales?.[id], 1, .5, 2.2);
+        const savedEffects = Array.isArray(saved.effects) ? saved.effects : [];
+        state.effects = EFFECTS_CONFIG.map(config => {
+          const settings = savedEffects.find(effect => effect?.id === config.id);
+          const effect = { ...config, logic: config.defaultLogic };
+          if (!settings) return effect;
+          for (const key of ['intensity', 'brownfield', 'fieldSpacing', 'contamination']) {
+            if (config[key] !== undefined) effect[key] = presetNumber(settings[key], config[key], 0, key === 'intensity' ? 200 : 100);
+          }
+          for (const key of ['active', 'mergeDots']) {
+            if (typeof config[key] === 'boolean' && typeof settings[key] === 'boolean') effect[key] = settings[key];
+          }
+          if (!config.fixedLogic && SPATIAL_LOGICS.some(({ id }) => id === settings.logic)) effect.logic = settings.logic;
+          if (config.id === 'pressione-rete' && settings.shape === 'house-fill') effect.shape = 'house-fill';
+          if (config.id === 'consumo-suolo' && settings.fieldGrouping === 'multiple') effect.fieldGrouping = 'multiple';
+          return effect;
+        });
+        const contamination = state.effects.find(effect => effect.id === 'falda').contamination;
+        state.aquiferContamination = presetNumber(saved.aquiferContamination, contamination, 0, 100);
+        state.move.positions = new Map((Array.isArray(saved.positions) ? saved.positions : [])
+          .filter(entry => Array.isArray(entry) && state.effects.some(({ id }) => id === entry[0]))
+          .map(([id, position]) => [id, {
+            x: presetNumber(position?.x, 0, -100, 100),
+            y: presetNumber(position?.y, 0, -100, 100),
+            angle: presetNumber(position?.angle, 0, -180, 180)
+          }]));
+        const type = saved.typography;
+        if (type) {
+          state.typography.enabled = type.enabled !== false;
+          state.typography.color = /^#[0-9a-f]{6}$/i.test(type.color) ? type.color : CLOUD_EDITION_LOGO.color;
+          state.typography.position = ['top-left', 'center', 'bottom-left'].includes(type.position) ? type.position : 'bottom-left';
+          if (Array.isArray(type.blocks)) state.typography.blocks = type.blocks.filter(block => typeof block?.text === 'string').map(block => ({
+            text: block.text,
+            font: Object.hasOwn(TEXT_FONTS, block.font) ? block.font : 'Regular',
+            size: presetNumber(block.size, 36, 6, 500),
+            column: Math.round(presetNumber(block.column, 1, 1, 12)),
+            row: Math.round(presetNumber(block.row, 1, 1, 12)),
+            vertical: block.vertical === 'bottom' ? 'bottom' : 'top',
+            align: ['left', 'center', 'right'].includes(block.align) ? block.align : 'left'
+          }));
+        }
+        const motion = saved.motion;
+        state.anim.style = MOTION_STYLES.includes(motion?.style) ? motion.style : 'simulator';
+        state.anim.speed = presetNumber(motion?.speed, 1, .4, 2.5);
+        state.anim.progress = presetNumber(motion?.progress, 1, 0, 1);
+        state.anim.motionTime = presetNumber(motion?.time, 0, 0, Number.MAX_SAFE_INTEGER);
+        state.anim.previewTime = presetNumber(motion?.previewTime, 0, 0, Number.MAX_SAFE_INTEGER);
+        setAnimationMode(['effects-preview', 'continuous-paused'].includes(motion?.mode) ? motion.mode : 'static');
+        return true;
+      }
+
+      function saveCurrentVisual() {
+        try {
+          const snapshot = JSON.stringify(visualSnapshot());
+          if (localStorage.getItem(CURRENT_VISUAL_KEY) !== snapshot) localStorage.setItem(CURRENT_VISUAL_KEY, snapshot);
+        } catch {
+          // Il foglio rimane utilizzabile anche quando il browser blocca il salvataggio locale.
+        }
+      }
+
+      function bindVisualPresets() {
+        const list = document.getElementById('visualPresetList');
+        const name = document.getElementById('visualPresetName');
+        const load = document.getElementById('loadVisualPreset');
+        const storedPresets = () => {
+          const entries = readVisualStorage(VISUAL_PRESETS_KEY);
+          return Array.isArray(entries) ? entries.filter(entry => typeof entry?.name === 'string' && entry.snapshot) : [];
+        };
+        function refreshList(selected) {
+          const presets = storedPresets();
+          list.replaceChildren(new Option(presets.length ? 'Seleziona un preset' : 'Nessun preset salvato', ''),
+            ...presets.map(preset => new Option(preset.name, preset.name)));
+          list.value = selected ?? '';
+          list.disabled = !presets.length;
+          load.disabled = !list.value;
+        }
+        list.addEventListener('change', () => {
+          load.disabled = !list.value;
+        });
+        load.addEventListener('click', () => {
+          const preset = storedPresets().find(entry => entry.name === list.value);
+          if (!preset || !restoreVisualSnapshot(preset.snapshot)) {
+            refreshList();
+            showToast('Preset non disponibile');
+            return;
+          }
+          name.value = preset.name;
+          renderCompositionSettings();
+          saveCurrentVisual();
+          showToast('Preset caricato');
+        });
+        document.getElementById('visualPresetForm').addEventListener('submit', event => {
+          event.preventDefault();
+          const title = name.value.trim();
+          if (!title) return;
+          try {
+            const presets = storedPresets();
+            const previous = presets.findIndex(preset => preset.name === title);
+            const entry = { name: title, snapshot: visualSnapshot() };
+            if (previous < 0) presets.push(entry);
+            else presets[previous] = entry;
+            localStorage.setItem(VISUAL_PRESETS_KEY, JSON.stringify(presets));
+            refreshList(title);
+            saveCurrentVisual();
+            showToast(previous < 0 ? 'Preset salvato' : 'Preset aggiornato');
+          } catch {
+            showToast('Salvataggio locale non disponibile');
+          }
+        });
+        refreshList();
+        let pending;
+        function scheduleSave() {
+          clearTimeout(pending);
+          pending = setTimeout(saveCurrentVisual, 250);
+        }
+        for (const id of ['panelEffects', 'panelCanvas', 'panelSettings']) {
+          const panel = document.getElementById(id);
+          for (const type of ['input', 'change', 'click', 'pointerup', 'pointercancel']) {
+            panel.addEventListener(type, scheduleSave, true);
+          }
+        }
+        window.addEventListener('pagehide', saveCurrentVisual);
+      }
+
+      function syncSheetFormat() {
+        for (const button of document.querySelectorAll('.format-btn')) {
+          const active = button.dataset.format === state.format;
+          button.className = active
+            ? 'format-btn px-2.5 py-2 rounded border border-[#161616] bg-[#161616] text-white text-left transition-colors cursor-pointer'
+            : 'format-btn px-2.5 py-2 rounded border border-[#D6D6D2] bg-white text-[#161616] hover:border-[#161616] text-left transition-colors cursor-pointer';
+          button.querySelector('div:last-child').className = active
+            ? 'font-mono-tech text-[10px] opacity-75'
+            : 'font-mono-tech text-[10px] opacity-60';
+          button.setAttribute('aria-pressed', String(active));
+        }
+        document.getElementById('customFormat').setAttribute('aria-pressed', String(state.format === 'custom'));
+        document.getElementById('sheetDimBadge').textContent = FORMATS[state.format].label;
+      }
+
+      function selectSheetFormat(format) {
+        state.format = format;
+        if (format === 'custom') {
+          document.getElementById('customWidth').value = FORMATS.custom.width;
+          document.getElementById('customHeight').value = FORMATS.custom.height;
+        }
+        syncSheetFormat();
+        fitSheetToStage();
+        updateGridPreview();
+        rebuildGeometry();
+      }
+
+      function syncBackgroundButtons() {
+        for (const button of document.querySelectorAll('.bg-btn')) {
+          const active = button.dataset.bg === state.background;
+          button.classList.toggle('border-[#161616]', active);
+          button.classList.toggle('border-[#D6D6D2]', !active);
+        }
+      }
+
+      function renderCompositionSettings() {
+        document.getElementById('customWidth').value = FORMATS.custom.width;
+        document.getElementById('customHeight').value = FORMATS.custom.height;
+        document.getElementById('gridVisible').checked = state.grid.visible;
+        document.getElementById('typoToggle').checked = state.typography.enabled;
+        for (const [id, value] of [
+          ['gridColumns', state.grid.columns], ['gridRows', state.grid.rows],
+          ['gridGap', state.grid.gap], ['gridMargin', state.grid.margin],
+          ['logoPosition', state.typography.position], ['typographyColorInput', state.typography.color],
+          ['animStyleSelect', state.anim.style], ['animSpeedSlider', state.anim.speed]
+        ]) document.getElementById(id).value = value;
+        document.getElementById('animSpeedVal').textContent = `${state.anim.speed.toFixed(1)}×`;
+        syncTimelineUI();
+        if (state.anim.mode === 'continuous-paused') updateAnimStatusUI('PAUSA');
+        if (state.anim.mode === 'static') updateAnimStatusUI('MANUALE');
+        syncBackgroundButtons();
+        renderEffectsPanel();
+        renderTextBlocks();
+        selectSheetFormat(state.format);
       }
 
       function bindEvents() {
@@ -3286,6 +3830,7 @@
             const fits = randomizeTextPositions();
             regenerateComposition();
             if (fits) renderTextBlocks();
+            saveCurrentVisual();
             showToast(fits ? 'Nuova composizione generata' : 'Effetti rigenerati. La griglia non ha spazio per tutti i testi.');
           } finally {
             button.disabled = false;
@@ -3305,55 +3850,28 @@
           rebuildGeometry();
         });
 
-        // Formati del foglio
-        const customButton = document.getElementById('customFormat');
+        // Formato e sfondo del foglio
         const customWidth = document.getElementById('customWidth');
         const customHeight = document.getElementById('customHeight');
-        const formatButtons = document.querySelectorAll('.format-btn');
-        function selectFormat(format) {
-          state.format = format;
-          for (const button of formatButtons) {
-            const active = button.dataset.format === format;
-            button.className = active
-              ? 'format-btn px-2.5 py-2 rounded border border-[#161616] bg-[#161616] text-white text-left transition-colors cursor-pointer'
-              : 'format-btn px-2.5 py-2 rounded border border-[#D6D6D2] bg-white text-[#161616] hover:border-[#161616] text-left transition-colors cursor-pointer';
-            button.querySelector('div:last-child').className = active
-              ? 'font-mono-tech text-[10px] opacity-75'
-              : 'font-mono-tech text-[10px] text-[#666662]';
-            button.setAttribute('aria-pressed', String(active));
-          }
-          customButton.setAttribute('aria-pressed', String(format === 'custom'));
-          document.getElementById('sheetDimBadge').textContent = FORMATS[format].label;
-          fitSheetToStage();
-          updateGridPreview();
-          rebuildGeometry();
+        for (const button of document.querySelectorAll('.format-btn')) {
+          button.addEventListener('click', () => selectSheetFormat(button.dataset.format));
         }
-        for (const button of formatButtons) {
-          button.setAttribute('aria-pressed', String(button.dataset.format === state.format));
-          button.addEventListener('click', () => selectFormat(button.dataset.format));
-        }
-        customButton.addEventListener('click', () => {
+        document.getElementById('customFormat').addEventListener('click', () => {
           const { width, height } = readStudioSize(customWidth, customHeight, FORMATS.custom);
-          customWidth.value = width;
-          customHeight.value = height;
-          FORMATS.custom = { width, height, label: `${width} × ${height} px` };
-          selectFormat('custom');
+          setCustomFormat(width, height);
+          selectSheetFormat('custom');
         });
 
-        // Background presets
-        document.querySelectorAll('.bg-btn').forEach(btn => {
-          const hex = STUDIO_BACKGROUNDS[btn.dataset.bg].hex;
-          if (hex) btn.firstElementChild.style.backgroundColor = hex;
-          btn.addEventListener('click', () => {
-            state.background = btn.dataset.bg;
-            document.querySelectorAll('.bg-btn').forEach(b => {
-              b.classList.toggle('border-[#161616]', b.dataset.bg === state.background);
-              b.classList.toggle('border-[#D6D6D2]', b.dataset.bg !== state.background);
-            });
+        for (const button of document.querySelectorAll('.bg-btn')) {
+          const hex = STUDIO_BACKGROUNDS[button.dataset.bg].hex;
+          if (hex) button.firstElementChild.style.backgroundColor = hex;
+          button.addEventListener('click', () => {
+            state.background = button.dataset.bg;
+            syncBackgroundButtons();
             fitSheetToStage();
             renderCanvas(state.anim.progress);
           });
-        });
+        }
 
         bindTypographyEvents();
 
@@ -3436,24 +3954,9 @@
         // Export Buttons
         document.getElementById('btnExportSVG').addEventListener('click', exportSVG);
         document.getElementById('btnExportPNG').addEventListener('click', exportPNG);
-        const webm = document.getElementById('btnRecordWebM');
-        const mp4 = webm.cloneNode(true);
-        mp4.id = 'btnRecordMp4';
-        mp4.lastElementChild.textContent = '.MP4';
-        webm.after(mp4);
-        webm.addEventListener('click', () => startVideoRecording('webm'));
-        mp4.addEventListener('click', () => startVideoRecording('mp4'));
-
-        function updateVideoExportFormats() {
-          const transparent = state.background === 'transparent';
-          webm.lastElementChild.textContent = transparent ? '.MOV' : '.WEBM';
-          mp4.classList.toggle('hidden', transparent);
-          mp4.classList.toggle('flex', !transparent);
-        }
-        for (const button of document.querySelectorAll('.bg-btn')) {
-          button.addEventListener('click', updateVideoExportFormats);
-        }
-        updateVideoExportFormats();
+        document.getElementById('btnExportLoop').addEventListener('click', () => exportStudioVideo('loop'));
+        document.getElementById('btnExportIn').addEventListener('click', () => exportStudioVideo('in'));
+        document.getElementById('btnExportOut').addEventListener('click', () => exportStudioVideo('out'));
 
         // Mobile Tab Switching
         document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
@@ -3494,12 +3997,11 @@
          ====================================================================== */
 
       window.addEventListener('load', () => {
-        renderEffectsPanel();
+        restoreVisualSnapshot(readVisualStorage(CURRENT_VISUAL_KEY));
         bindEvents();
-        renderTextBlocks();
-        updateGridPreview();
-        fitSheetToStage();
-        rebuildGeometry();
+        bindVisualPresets();
+        renderCompositionSettings();
+        saveCurrentVisual();
         requestAnimationFrame(animTick);
       });
     })();

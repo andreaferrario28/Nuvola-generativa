@@ -87,7 +87,7 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
             <span>Mix Effetti</span>
           </button>
-          <button type="button" id="moveToggle" aria-pressed="false" aria-controls="moveControls" class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] aria-pressed:bg-[#161616] aria-pressed:text-white cursor-pointer">Sposta parametri</button>
+          <button type="button" id="moveToggle" aria-pressed="false" aria-controls="moveControls" class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] aria-pressed:bg-[#161616] aria-pressed:text-white cursor-pointer">Sposta e ruota</button>
           <span id="moveHint" class="text-[10px] text-[#666662] hidden sm:inline"></span>
           <span id="recordingBadge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded bg-[#FF5D38] text-white font-semibold text-[10px]">
             <span class="w-2 h-2 rounded-full bg-white rec-dot"></span>
@@ -100,7 +100,12 @@
           <span>Parametro</span>
           <select id="moveEffect" class="px-1.5 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616]"></select>
         </label>
-        <button type="button" id="moveReset" disabled class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] cursor-pointer disabled:opacity-40">Ripristina posizione</button>
+        <label class="inline-flex items-center gap-2 mr-3">
+          <span>Rotazione</span>
+          <input type="range" id="effectRotation" class="tech-slider w-24" min="-180" max="180" value="0" />
+          <output id="effectRotationValue" for="effectRotation">0°</output>
+        </label>
+        <button type="button" id="moveReset" disabled class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] cursor-pointer disabled:opacity-40">Ripristina posizione e rotazione</button>
       </div>
 
       <!-- Canvas Drafting Workspace -->
@@ -177,8 +182,19 @@
 
       <div class="flex-1 overflow-y-auto p-4 space-y-5">
 
+        <section class="space-y-2" aria-labelledby="visualPresetHeading">
+          <h2 id="visualPresetHeading" class="settings-label">Preset di visualizzazione</h2>
+          <label class="layout-field">Preset salvati <select id="visualPresetList"></select></label>
+          <button type="button" id="loadVisualPreset" class="layout-button disabled:opacity-40" disabled>Carica preset</button>
+          <form id="visualPresetForm" class="space-y-2">
+            <label class="layout-field">Nome del preset <input id="visualPresetName" type="text" maxlength="64" required /></label>
+            <button type="submit" class="layout-button">Salva o aggiorna preset</button>
+          </form>
+          <p class="text-[11px] text-[#666662]">Il foglio corrente viene ripristinato al prossimo accesso da questo browser.</p>
+        </section>
+
         <!-- 1. Formato Foglio -->
-        <section>
+        <section class="pt-4 border-t border-[#D6D6D2]">
           <label class="block font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[#666662] mb-2">Formato Foglio</label>
           <div class="grid grid-cols-2 gap-1.5" id="formatPresetGrid">
             <button data-format="a4" class="format-btn px-2.5 py-2 rounded border border-[#161616] bg-[#161616] text-white text-left transition-colors cursor-pointer">
@@ -287,13 +303,20 @@
             <span class="text-[10px] opacity-70">.PNG</span>
           </button>
 
-          <button id="btnRecordWebM" class="w-full py-2.5 px-3 bg-white hover:border-[#FF5D38] hover:text-[#FF5D38] text-[#161616] border border-[#D6D6D2] rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-[#FF5D38]"></span>
-              Registra Video (IN→OUT)
-            </span>
-            <span class="text-[10px] opacity-70">.WEBM</span>
+          <label class="layout-field">Formato video
+            <select id="videoFormat"><option value="webm">WebM</option><option value="mov">MOV</option></select>
+          </label>
+          <button id="btnExportLoop" class="w-full py-2.5 px-3 bg-white hover:border-[#FF5D38] hover:text-[#FF5D38] text-[#161616] border border-[#D6D6D2] rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
+            Esporta video in loop · 10 s
           </button>
+          <label class="layout-field">Effetti per IN / OUT
+            <select id="videoEffects"><option value="">Tutti gli effetti attivi</option></select>
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnExportIn" class="layout-button disabled:opacity-40 disabled:cursor-not-allowed" disabled>Esporta IN</button>
+            <button type="button" id="btnExportOut" class="layout-button disabled:opacity-40 disabled:cursor-not-allowed" disabled>Esporta OUT</button>
+          </div>
+          <p class="text-[11px] text-[#666662]">1 s ripetibile dopo l’IN e prima dell’OUT.</p>
         </section>
 
       </div>
@@ -314,6 +337,7 @@
   <script src="js/logo.js"></script>
   <script src="js/studio-settings.js"></script>
   <script src="js/field-outlines.js"></script>
+  <script src="js/webm-export.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
