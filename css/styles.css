@@ -72,11 +72,23 @@
       text-decoration: none;
     }
 
-    .studio-brand img {
+    .studio-brand-mark {
       display: block;
       flex: none;
       width: 4.5rem;
+      aspect-ratio: 3652 / 2297;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .studio-brand-mark img {
+      position: absolute;
+      width: calc(100% * 5665 / 3652);
+      max-width: none;
       height: auto;
+      left: calc(-100% * 1042 / 3652);
+      top: calc(-100% * 698 / 2297);
+      mix-blend-mode: multiply;
     }
 
     .studio-brand span {

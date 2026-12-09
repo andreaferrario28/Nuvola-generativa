@@ -249,11 +249,17 @@
          2. APPLICATION STATE
          ====================================================================== */
 
+      const MAX_CATEGORY_SCALE = 5;
+      const RENDER_ORDER_IDS = [
+        'calore', 'consumo-suolo', 'falda', 'rumore', 'emissioni', 'valore-immobiliare',
+        'posti-di-lavoro', 'flora-fauna', 'pressione-rete', 'tralicci', 'comunita'
+      ];
+
       const state = {
         variation: Math.floor(Math.random() * 0x100000000),
         format: 'a4',
         background: 'paper',
-        aquiferContamination: EFFECTS_CONFIG.find(effect => effect.id === 'falda').contamination,
+        aquiferLevels: new Map(),
         categoryScales: Object.fromEntries(CATEGORIES.map(({ id }) => [id, 1])),
         grid: { visible: false, columns: 5, rows: 5, gap: 1.25, margin: 3 },
         typography: {
@@ -351,10 +357,9 @@
         return stops[lower] + (stops[lower + 1] - stops[lower]) * (level - lower);
       }
 
-      function settlementAreas(W, H, properties) {
+      function settlementAreas(W, H, properties, seed = state.variation) {
         const cellW = W * .30, cellH = H * .30, span = Math.min(W, H);
-        const seed = state.variation;
-        const swap = hash2D(0, 71, seed) > .5 ? 1 : 0;
+        const swap = hash2D(0, 71, state.variation) > .5 ? 1 : 0;
         const areas = [];
         for (let index = 0; index < 9; index++) {
           const col = index % 3, row = Math.floor(index / 3);
@@ -386,22 +391,24 @@
         return Math.hypot(u * .82, (v - area.bend * u * u) * 1.52) / edge;
       }
 
-      function makePropertyGrid(effect, W, H, step) {
+      function makePropertyGrid(effect, W, H, step, seed) {
         const items = [];
         const level = effectLevel(effect.intensity);
         const radius = scenarioValue([0.13, 0.25, 0.50, 0.50], level);
         const opacity = scenarioValue([1, 0.90, 0.78, 0.66], level);
         const color = effect.color;
-        const areas = settlementAreas(W, H, true).slice(0, level < 1 ? 3 : 4);
+        const areas = settlementAreas(W, H, true, effect.level > 1 ? seed : undefined).slice(0, level < 1 ? 3 : 4);
+        const originX = effect.level > 1 ? hash2D(0, 53, seed) * step : 0;
+        const originY = effect.level > 1 ? hash2D(0, 79, seed) * step : 0;
 
         function addPass(offset, diamondRadius, passOpacity) {
           const size = step * diamondRadius / .44;
           const padding = step * (diamondRadius + .058);
           for (const [index, area] of areas.entries()) {
             const extent = Math.max(area.rx, area.ry) * 1.6;
-            for (let y = Math.ceil((area.y - extent) / step) * step; y <= area.y + extent; y += step) {
-              for (let col = Math.ceil((area.x - extent) / step); (col + offset) * step <= area.x + extent; col++) {
-                const x = (col + offset) * step;
+            for (let y = Math.ceil((area.y - extent - originY) / step) * step + originY; y <= area.y + extent; y += step) {
+              for (let col = Math.ceil((area.x - extent - originX) / step); (col + offset) * step + originX <= area.x + extent; col++) {
+                const x = (col + offset) * step + originX;
                 const distance = settlementDistance(area, x, y, padding);
                 if (distance > 1) continue;
                 items.push({ shape: effect.shape, x, y, size, w: size, h: size, color,
@@ -906,7 +913,9 @@
               [0.96, 0.70], [1.13, 0.82], [1.29, 0.87]]
           ];
           const pitch = baseUnit * 0.42;
-          const width = minDim * .019;
+          const width = Math.max(minDim * .019, pitch * 1.35);
+          const offsetX = effect.level > 1 ? (freeAnchor.x - .5) * .48 : 0;
+          const offsetY = effect.level > 1 ? (freeAnchor.y - .5) * .48 : 0;
           for (const [trace, course] of courses.entries()) {
             const bankSeed = subSeed + trace * 281;
             const phase = rng() * Math.PI * 2;
@@ -942,7 +951,7 @@
             }
             const ribbon = createAquiferRibbon(upper, lower, pitch, W, H);
             items.push({
-              shape: effect.shape, x: W / 2, y: H / 2, color, size: width,
+              shape: effect.shape, x: (.5 + offsetX) * W, y: (.5 + offsetY) * H, color, size: width,
               order: trace * 0.26, ribbon
             });
           }
@@ -1190,11 +1199,12 @@
               [0.587, 0.539, false], [0.634, 0.608, false], [0.788, 0.696, false],
               [0.811, 0.727, false], [0.862, 0.846, false], [0.907, 0.900, false]]
           ];
-          const scale = Math.min(W / 0.78, H / 0.69) * 1.85;
+          const extraLevel = effect.level > 1;
+          const scale = Math.min(W / 0.78, H / 0.69) * (extraLevel ? 1.46 : 1.85);
           // Mantiene visibili la dorsale sinistra e il raccordo superiore.
           const anchor = {
-            x: Math.max(W / 2, (0.55 - 0.189) * scale + W * 0.045),
-            y: Math.max(H / 2, (0.58 - 0.264) * scale + H * 0.045)
+            x: Math.max(W / 2, (0.55 - 0.189) * scale + W * 0.045) + (extraLevel ? W * freeAnchor.x * .27 : 0),
+            y: Math.max(H / 2, (0.58 - 0.264) * scale + H * 0.045) + (extraLevel ? H * freeAnchor.y * .20 : 0)
           };
           const nodeSize = baseUnit * 2.65;
           const strokeWidth = Math.max(1.5, baseUnit * 0.57);
@@ -1277,7 +1287,7 @@
         }
 
         else if (logic === 'settlements') {
-          const areas = settlementAreas(W, H, false);
+          const areas = settlementAreas(W, H, false, effect.level > 1 ? subSeed : undefined);
           const step = baseUnit * 1.60;
           for (const [village, area] of areas.entries()) {
             const extent = Math.max(area.rx, area.ry) * 1.6;
@@ -1486,7 +1496,7 @@
         // 11. Reticoli del valore immobiliare e campi di calore.
         // ------------------------------------------------------------------
         else if (logic === 'property-grid') {
-          return { items: makePropertyGrid(effect, W, H, baseUnit * 2.24), lines };
+          return { items: makePropertyGrid(effect, W, H, baseUnit * 2.24, subSeed), lines };
         }
 
         else if (logic === 'heat-island') {
@@ -1752,32 +1762,43 @@
 
       const generatedLayers = new Map();
 
+      function effectType(effect) {
+        return effect.type ?? effect.id;
+      }
+
+      function effectLabel(effect) {
+        return effect.level > 1 ? `${effect.name} · Livello ${effect.level}` : effect.name;
+      }
+
+      function effectsInRenderOrder() {
+        return RENDER_ORDER_IDS.flatMap(id => state.effects.filter(effect => effectType(effect) === id));
+      }
+
       function rebuildGeometry(category) {
         const { width: W, height: H } = FORMATS[state.format];
         if (!category) generatedLayers.clear();
 
-        const renderOrderIds = [
-          'calore', 'consumo-suolo', 'falda', 'rumore',
-          'emissioni', 'valore-immobiliare', 'posti-di-lavoro',
-          'flora-fauna', 'pressione-rete', 'tralicci', 'comunita'
-        ];
-
-        renderOrderIds.forEach((id, idx) => {
-          const eff = state.effects.find(e => e.id === id);
-          if (!eff?.active || (category && eff.category !== category)) return;
-          const layer = generateEffectLayer(eff, W, H, idx);
-          const glitchOrder = createRNG(hash2D(idx, 738, state.variation) * 0x100000000);
+        for (const effect of effectsInRenderOrder()) {
+          if (category && effect.category !== category) continue;
+          if (!effect.active) {
+            generatedLayers.delete(effect.id);
+            continue;
+          }
+          const type = effectType(effect);
+          const index = RENDER_ORDER_IDS.indexOf(type) + ((effect.level ?? 1) - 1) * RENDER_ORDER_IDS.length;
+          const layer = generateEffectLayer(effect, W, H, index);
+          const glitchOrder = createRNG(hash2D(index, 738, state.variation) * 0x100000000);
           const cloudScale = 15 / Math.min(W, H);
           for (const item of layer.items) {
             item.glitchDelay = glitchOrder();
-            if (id === 'emissioni') {
+            if (type === 'emissioni') {
               item.cloudX = item.x * cloudScale;
               item.cloudY = item.y * cloudScale;
             }
           }
           for (const line of layer.lines) line.glitchDelay = glitchOrder();
-          generatedLayers.set(id, layer);
-        });
+          generatedLayers.set(effect.id, layer);
+        }
         if (!category) updateMoveControls();
         renderPositionedLayers();
         updateVideoEffectOptions();
@@ -1787,7 +1808,9 @@
         const { width: W, height: H } = FORMATS[state.format];
         state.layers.clear();
         let total = 0;
-        for (const [id, source] of generatedLayers) {
+        for (const { id } of effectsInRenderOrder()) {
+          const source = generatedLayers.get(id);
+          if (!source) continue;
           const layer = positionLayer(source, state.move.positions.get(id), W, H);
           state.layers.set(id, layer);
           total += layer.items.length + layer.lines.length;
@@ -1848,12 +1871,13 @@
 
       function simulatorItemAnim(item, progress, effect, time) {
         const rank = item.order;
-        const revealByPlotter = effect.id !== 'calore' && effect.id !== 'emissioni';
+        const type = effectType(effect);
+        const revealByPlotter = type !== 'calore' && type !== 'emissioni';
         const alpha = revealByPlotter ? Number(plotterVisible(progress, item.glitchDelay)) : 1;
         const anim = { alpha, scale: 1, dx: 0, dy: 0 };
         if (!alpha) return anim;
 
-        switch (effect.id) {
+        switch (type) {
           case 'calore':
             anim.alpha = progress > 0.87 * rank + .024 ? 0.95 : 0;
             break;
@@ -1875,7 +1899,7 @@
           }
           case 'posti-di-lavoro':
           case 'flora-fauna': {
-            const job = effect.id === 'posti-di-lavoro';
+            const job = type === 'posti-di-lavoro';
             if (!job && item.glitchDelay < 0.5) break;
             const distance = item.size * (job ? 0.33 : 0.38);
             const phase = item.glitchDelay * Math.PI * 2 + time * (job ? 1.2 : 1.65);
@@ -2335,6 +2359,7 @@
           ctx.save();
           ctx.translate(x, y);
           ctx.scale(scale, scale);
+          ctx.translate(-CLOUD_EDITION_LOGO.minX, -CLOUD_EDITION_LOGO.minY);
           ctx.fillStyle = state.typography.color;
           for (const path of LOGO_PATHS) ctx.fill(path);
           ctx.restore();
@@ -2429,7 +2454,7 @@
         return {
           progress, time, simulatorMotion, style: state.anim.style,
           acousticTime: effectsPreview ? state.anim.previewTime : simulatorMotion ? time : null,
-          contamination: state.aquiferContamination
+          contamination: new Map(state.aquiferLevels)
         };
       }
 
@@ -2479,7 +2504,7 @@
             ctx.globalAlpha = anim.alpha * (ln.opacity ?? 0.85);
             ctx.strokeStyle = getConnectorPaint(ctx, ln, anim, time, simulatorMotion);
             ctx.lineWidth = ln.strokeWidth * (anim.strokeScale ?? 1);
-            if (effectId === 'tralicci') ctx.setLineDash(getPylonDash(ln));
+            if (effectType(effect) === 'tralicci') ctx.setLineDash(getPylonDash(ln));
             ctx.beginPath();
             ctx.moveTo(ln.x1, ln.y1);
             const ex = ln.x1 + (ln.x2 - ln.x1) * Math.min(1, anim.scale);
@@ -2493,7 +2518,7 @@
           for (let i = 0; i < layer.items.length; i++) {
             const item = layer.items[i];
             if (item.ribbon) {
-              drawAquiferSimulator(ctx, item, progress, contamination, simulatorMotion ? time : null);
+              drawAquiferSimulator(ctx, item, progress, contamination.get(effectId) ?? effect.contamination, simulatorMotion ? time : null);
               continue;
             }
             const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion, style);
@@ -2592,13 +2617,15 @@
           }
         }
 
-        const aquifer = state.effects.find(effect => effect.id === 'falda');
-        const delta = aquifer.contamination - state.aquiferContamination;
-        if (delta) {
-          const step = dt * 62;
-          state.aquiferContamination = Math.abs(delta) <= step ? aquifer.contamination
-            : state.aquiferContamination + Math.sign(delta) * step;
-          needsRender ||= aquifer.active;
+        for (const effect of state.effects) {
+          if (effect.contamination === undefined) continue;
+          const current = state.aquiferLevels.get(effect.id) ?? effect.contamination;
+          const delta = effect.contamination - current;
+          if (delta) {
+            const step = dt * 62;
+            state.aquiferLevels.set(effect.id, current + Math.sign(delta) * Math.min(step, Math.abs(delta)));
+            needsRender ||= effect.active;
+          }
         }
 
         if (needsRender) {
@@ -2626,7 +2653,7 @@
       }
 
       function hasAnimatedPreview() {
-        return Boolean(state.layers.get('rumore')?.lines.length);
+        return state.effects.some(effect => effectType(effect) === 'rumore' && state.layers.get(effect.id)?.lines.length);
       }
 
       function updateEffectsPreviewStatus() {
@@ -2669,7 +2696,7 @@
           const groupStart = parts.length;
           const rotation = layer.rotation;
           const transform = rotation ? ` transform="rotate(${rotation.angle} ${r(rotation.x)} ${r(rotation.y)})"` : '';
-          parts.push(`  <g id="${effectId}" data-name="${eff.name}"${transform}>`);
+          parts.push(`  <g id="${effectId}" data-name="${effectLabel(eff)}"${transform}>`);
 
           // Connector lines
           for (const [index, ln] of layer.lines.entries()) {
@@ -2692,7 +2719,7 @@
             const paint = simulatorMotion && ln.motionSpan
               ? gradient(`${effectId}-line-${index}`, { x: ln.x1, y: ln.y1 }, { x: ln.x2, y: ln.y2 }, getConnectorStops(ln, time))
               : motionColor(ln.color, anim);
-            const dash = effectId === 'tralicci' ? ` stroke-dasharray="${getPylonDash(ln).map(r).join(' ')}"` : '';
+            const dash = effectType(eff) === 'tralicci' ? ` stroke-dasharray="${getPylonDash(ln).map(r).join(' ')}"` : '';
             parts.push(`    <line x1="${r(ln.x1)}" y1="${r(ln.y1)}" x2="${r(x2)}" y2="${r(y2)}" stroke="${paint}" stroke-width="${r(ln.strokeWidth * (anim.strokeScale ?? 1))}"${opacity(anim.alpha * (ln.opacity ?? .85))}${dash}/>`);
           }
 
@@ -2711,7 +2738,8 @@
               parts.push(`    <g transform="translate(${r(item.x)},${r(item.y)}) rotate(${rotDeg})" clip-path="url(#${clipId})">`);
               const bands = new Map();
               for (const strip of ribbon.strips) {
-                const color = aquiferColor(strip.reach, contamination, simulatorMotion ? time : null, item.order);
+                const color = aquiferColor(strip.reach, contamination.get(effectId) ?? eff.contamination,
+                  simulatorMotion ? time : null, item.order);
                 bands.set(color, (bands.get(color) ?? '') + strip.d);
               }
               for (const [color, d] of bands) parts.push(`      <path d="${d}" fill="${color}" opacity=".95"/>`);
@@ -2819,7 +2847,7 @@
           parts.push('  <g id="typography-overlay">');
           if (artwork.logo) {
             const { x, y, scale } = artwork.logo;
-            parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${state.typography.color}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)})">`);
+            parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${state.typography.color}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)}) translate(${-CLOUD_EDITION_LOGO.minX} ${-CLOUD_EDITION_LOGO.minY})">`);
             for (const path of CLOUD_EDITION_LOGO.paths) parts.push(`      <path d="${path}"${opacity(typographyAlpha)}/>`);
             parts.push('    </g>');
           }
@@ -2946,7 +2974,7 @@
         const previous = select.value;
         const ids = getVideoEffectIds();
         select.replaceChildren(new Option('Tutti gli effetti attivi', ''),
-          ...ids.map(id => new Option(state.effects.find(effect => effect.id === id).name, id)));
+          ...ids.map(id => new Option(effectLabel(state.effects.find(effect => effect.id === id)), id)));
         select.value = ids.includes(previous) ? previous : '';
         select.disabled = !ids.length;
         document.getElementById('btnExportIn').disabled = select.disabled;
@@ -3099,7 +3127,7 @@
           const scale = state.categoryScales[cat.id];
           const scaleControl = document.createElement('label');
           scaleControl.className = 'flex items-center gap-2 px-1 pb-1 font-mono-tech text-[10px]';
-          scaleControl.innerHTML = `<span>Scala</span><input type="range" min="0.5" max="2.2" step="0.05"
+          scaleControl.innerHTML = `<span>Scala</span><input type="range" min="0.5" max="${MAX_CATEGORY_SCALE}" step="0.05"
             aria-label="Scala micro-geometrie, ${cat.label}" value="${scale}" class="tech-slider flex-1 min-w-0" />
             <output class="w-10 text-right">${scale.toFixed(2)}×</output>`;
           const scaleValue = scaleControl.querySelector('output');
@@ -3112,6 +3140,7 @@
           section.appendChild(scaleControl);
 
           groupEffects.forEach(eff => {
+            const type = effectType(eff);
             const card = document.createElement('div');
             card.className = `rounded border transition-colors ${eff.active ? 'bg-white border-[#161616]' : 'bg-[#F1F1EF] border-[#D6D6D2] opacity-80'}`;
 
@@ -3119,10 +3148,10 @@
             card.style.setProperty('--effect-color', getEffectColor(eff));
             const intensityHint = eff.maxDots
               ? 'Numero di pallini'
-              : eff.id === 'tralicci' ? 'Numero di ramificazioni'
-                : eff.id === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
-                : eff.id === 'comunita' ? 'Numero di persone e trasformazione dei pallini in stelle'
-                : eff.id === 'pressione-rete' ? 'Più intensità, meno case visibili'
+              : type === 'tralicci' ? 'Numero di ramificazioni'
+                : type === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
+                : type === 'comunita' ? 'Numero di persone e trasformazione dei pallini in stelle'
+                : type === 'pressione-rete' ? 'Più intensità, meno case visibili'
                 : 'Ampiezza e dispersione sul foglio';
             let optionsControl = '';
             const selectClasses = 'flex-1 bg-[#F8F8F6] border border-[#D6D6D2] rounded px-1.5 py-1 text-[10px] font-mono-tech text-[#161616] focus:outline-none focus:border-[#161616]';
@@ -3134,16 +3163,16 @@
               optionsControl = `
                 <label class="flex items-center gap-2">
                   <span class="font-mono-tech text-[9px] uppercase text-[#666662] w-12 shrink-0">Logica</span>
-                  <select data-id="${eff.id}" class="eff-logic ${selectClasses}">
+                  <select data-id="${eff.id}" data-choice="logic" class="${selectClasses}">
                     ${options.map(option => `<option value="${option.id}" ${option.id === eff.logic ? 'selected' : ''}>${option.label}</option>`).join('')}
                   </select>
                 </label>`;
             }
-            if (eff.id === 'pressione-rete') {
+            if (type === 'pressione-rete') {
               optionsControl = `
                 <label class="flex items-center gap-2">
                   <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Resa</span>
-                  <select class="house-style ${selectClasses}">
+                  <select data-id="${eff.id}" data-choice="shape" class="${selectClasses}">
                     <option value="house-outline" ${eff.shape === 'house-outline' ? 'selected' : ''}>Contorno</option>
                     <option value="house-fill" ${eff.shape === 'house-fill' ? 'selected' : ''}>Pieno</option>
                   </select>
@@ -3167,10 +3196,10 @@
                       : eff.iconSvg}</svg>
                   </span>
                   <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15" style="background:var(--effect-color)"></span>
-                  <span class="text-xs font-semibold text-[#161616] truncate">${eff.name}</span>
+                  <span class="text-xs font-semibold text-[#161616] truncate">${effectLabel(eff)}</span>
                 </div>
                 <label class="inline-flex items-center cursor-pointer">
-                  <input type="checkbox" class="sr-only eff-toggle" data-id="${eff.id}" aria-label="${eff.name}" ${eff.active ? 'checked' : ''} />
+                  <input type="checkbox" class="sr-only eff-toggle" data-id="${eff.id}" aria-label="${effectLabel(eff)}" ${eff.active ? 'checked' : ''} />
                   <span class="toggle-pill"></span>
                 </label>
               </div>
@@ -3186,7 +3215,7 @@
                 ${eff.fieldSpacing === undefined ? '' : `
                   <label class="flex items-center gap-2">
                     <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Raggruppamento</span>
-                    <select class="field-grouping ${selectClasses}">
+                    <select data-id="${eff.id}" data-choice="fieldGrouping" class="${selectClasses}">
                       <option value="single" ${eff.fieldGrouping === 'single' ? 'selected' : ''}>Unico gruppo</option>
                       <option value="multiple" ${eff.fieldGrouping === 'multiple' ? 'selected' : ''}>Più gruppi</option>
                     </select>
@@ -3198,9 +3227,13 @@
                   </label>`}
                 ${eff.mergeDots !== undefined ? `
                   <label class="flex items-center gap-2 text-[11px] text-[#161616] cursor-pointer">
-                    <input type="checkbox" class="heat-merge" data-id="${eff.id}" ${eff.mergeDots ? 'checked' : ''} />
+                    <input type="checkbox" data-choice="mergeDots" data-id="${eff.id}" ${eff.mergeDots ? 'checked' : ''} />
                     Forma macchie ad alta intensità
                   </label>` : ''}
+              </div>
+              <div class="px-2.5 pb-2.5">
+                ${eff.level > 1 ? `<button type="button" class="layout-button" data-remove-level="${eff.id}" aria-label="Rimuovi ${effectLabel(eff)}">Rimuovi livello</button>`
+                  : `<button type="button" class="layout-button" data-add-level="${eff.id}" aria-label="Aggiungi livello di ${eff.name}">+ Aggiungi livello</button>`}
               </div>
             `;
 
@@ -3230,40 +3263,51 @@
             const { id, parameter } = e.target.dataset;
             const eff = state.effects.find(x => x.id === id);
             if (!eff) return;
+            if (parameter === 'contamination' && !state.aquiferLevels.has(id)) state.aquiferLevels.set(id, eff.contamination);
             eff[parameter] = Number(e.target.value);
             e.target.nextElementSibling.textContent = parameterReadout(parameter, eff[parameter]);
             if (parameter !== 'contamination') rebuildGeometry(eff.category);
           });
         });
 
-        container.querySelector('.house-style').addEventListener('change', event => {
-          const effect = state.effects.find(e => e.id === 'pressione-rete');
-          effect.shape = event.target.value;
-          event.target.closest('[data-effect-card]').style.setProperty('--effect-color', getEffectColor(effect));
-          rebuildGeometry(effect.category);
-        });
-
-        container.querySelector('.field-grouping').addEventListener('change', event => {
-          const effect = state.effects.find(e => e.id === 'consumo-suolo');
-          effect.fieldGrouping = event.target.value;
-          rebuildGeometry(effect.category);
-        });
-
-        container.querySelector('.heat-merge').addEventListener('change', (e) => {
-          const effect = state.effects.find(effect => effect.id === e.target.dataset.id);
-          effect.mergeDots = e.target.checked;
-          rebuildGeometry();
-        });
-
-        container.querySelectorAll('.eff-logic').forEach(el => {
-          el.addEventListener('change', (e) => {
-            const eff = state.effects.find(x => x.id === e.target.dataset.id);
-            if (!eff) return;
-            eff.logic = e.target.value;
-            rebuildGeometry();
+        for (const control of container.querySelectorAll('[data-choice]')) {
+          control.addEventListener('change', () => {
+            const effect = state.effects.find(({ id }) => id === control.dataset.id);
+            effect[control.dataset.choice] = control.type === 'checkbox' ? control.checked : control.value;
+            control.closest('[data-effect-card]').style.setProperty('--effect-color', getEffectColor(effect));
+            rebuildGeometry(effect.category);
           });
-        });
+        }
 
+        for (const button of container.querySelectorAll('[data-add-level]')) {
+          button.addEventListener('click', () => addEffectLevel(button.dataset.addLevel));
+        }
+        for (const button of container.querySelectorAll('[data-remove-level]')) {
+          button.addEventListener('click', () => removeEffectLevel(button.dataset.removeLevel));
+        }
+      }
+
+      function addEffectLevel(type) {
+        const source = state.effects.find(effect => effect.id === type);
+        const last = state.effects.findLastIndex(effect => effectType(effect) === type);
+        const level = (state.effects[last].level ?? 1) + 1;
+        const id = `${type}-${level}`;
+        state.effects.splice(last + 1, 0, { ...source, type, id, level, active: true });
+        renderEffectsPanel();
+        rebuildGeometry(source.category);
+        updateMoveControls();
+      }
+
+      function removeEffectLevel(id) {
+        const index = state.effects.findIndex(effect => effect.id === id && effect.level > 1);
+        if (index < 0) return;
+        const [effect] = state.effects.splice(index, 1);
+        generatedLayers.delete(id);
+        state.move.positions.delete(id);
+        state.aquiferLevels.delete(id);
+        renderEffectsPanel();
+        rebuildGeometry(effect.category);
+        updateMoveControls();
       }
 
       function parameterReadout(parameter, value) {
@@ -3399,7 +3443,7 @@
         const select = document.getElementById('moveEffect');
         const previous = select.value;
         select.replaceChildren(...state.effects.filter(effect => effect.active)
-          .map(effect => new Option(effect.name, effect.id)));
+          .map(effect => new Option(effectLabel(effect), effect.id)));
         if (generatedLayers.has(previous)) select.value = previous;
         select.disabled = !select.options.length;
         syncMoveControls();
@@ -3598,7 +3642,7 @@
         const { variation, format, background, categoryScales, grid, typography, anim } = state;
         return {
           variation, format, background, categoryScales, grid, typography,
-          aquiferContamination: previewFrame?.contamination ?? state.aquiferContamination,
+          aquiferLevels: [...(previewFrame?.contamination ?? state.aquiferLevels)],
           size: { width: FORMATS[format].width, height: FORMATS[format].height },
           customSize: { width: FORMATS.custom.width, height: FORMATS.custom.height },
           effects: state.effects.map(effect => Object.fromEntries(
@@ -3643,12 +3687,13 @@
           gap: presetNumber(saved.grid?.gap, 1.25, 0, 5),
           margin: presetNumber(saved.grid?.margin, 3, 0, 15)
         };
-        for (const { id } of CATEGORIES) state.categoryScales[id] = presetNumber(saved.categoryScales?.[id], 1, .5, 2.2);
-        const savedEffects = Array.isArray(saved.effects) ? saved.effects : [];
-        state.effects = EFFECTS_CONFIG.map(config => {
-          const settings = savedEffects.find(effect => effect?.id === config.id);
+        for (const { id } of CATEGORIES) state.categoryScales[id] = presetNumber(saved.categoryScales?.[id], 1, .5, MAX_CATEGORY_SCALE);
+        const savedEffects = new Map((Array.isArray(saved.effects) ? saved.effects : [])
+          .filter(effect => typeof effect?.id === 'string').map(effect => [effect.id, effect]));
+        function restoreEffect(config, settings, level = 1) {
           const effect = { ...config, logic: config.defaultLogic };
           if (!settings) return effect;
+          if (level > 1) Object.assign(effect, { id: settings.id, type: config.id, level });
           for (const key of ['intensity', 'brownfield', 'fieldSpacing', 'contamination']) {
             if (config[key] !== undefined) effect[key] = presetNumber(settings[key], config[key], 0, key === 'intensity' ? 200 : 100);
           }
@@ -3659,9 +3704,21 @@
           if (config.id === 'pressione-rete' && settings.shape === 'house-fill') effect.shape = 'house-fill';
           if (config.id === 'consumo-suolo' && settings.fieldGrouping === 'multiple') effect.fieldGrouping = 'multiple';
           return effect;
+        }
+        state.effects = EFFECTS_CONFIG.flatMap(config => {
+          const prefix = config.id + '-';
+          const levels = [...savedEffects.keys()].filter(id => id.startsWith(prefix)).map(id => ({
+            id, level: Number(id.slice(prefix.length))
+          })).filter(({ id, level }) => Number.isSafeInteger(level) && level > 1 && id === prefix + level);
+          levels.sort((a, b) => a.level - b.level);
+          return [restoreEffect(config, savedEffects.get(config.id)),
+            ...levels.map(({ id, level }) => restoreEffect(config, savedEffects.get(id), level))];
         });
-        const contamination = state.effects.find(effect => effect.id === 'falda').contamination;
-        state.aquiferContamination = presetNumber(saved.aquiferContamination, contamination, 0, 100);
+        const savedAquifers = new Map((Array.isArray(saved.aquiferLevels) ? saved.aquiferLevels : []).filter(Array.isArray));
+        state.aquiferLevels = new Map(state.effects.filter(effect => effect.contamination !== undefined).map(effect => [
+          effect.id, presetNumber(savedAquifers.get(effect.id) ?? (effect.id === 'falda' ? saved.aquiferContamination : undefined),
+            effect.contamination, 0, 100)
+        ]));
         state.move.positions = new Map((Array.isArray(saved.positions) ? saved.positions : [])
           .filter(entry => Array.isArray(entry) && state.effects.some(({ id }) => id === entry[0]))
           .map(([id, position]) => [id, {

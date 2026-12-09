@@ -1,6 +1,6 @@
 // Palette e temporizzazione Plotter / Glitch condivise dai generatori.
 const STUDIO_BACKGROUNDS = {
-  paper:       { hex: '#ECEDE8', ink: '#555555', subInk: '#555555' },
+  paper:       { hex: '#F1F1F1', ink: '#555555', subInk: '#555555' },
   white:       { hex: '#FFFFFF', ink: '#161616', subInk: '#555550' },
   dark:        { hex: '#535353', ink: '#ECEDE8', subInk: '#ECEDE8' },
   transparent: { hex: null,      ink: '#161616', subInk: '#555550' }
