@@ -168,6 +168,21 @@
   color: var(--bg-card);
 }
 
+/* Ripristino dei valori standard */
+.logo-reset {
+  width: 100%;
+  min-height: 2.2rem;
+  margin: -.5rem 0 1.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: .25rem;
+  background: transparent;
+  color: var(--ink);
+  font: .75rem var(--font-mono);
+  cursor: pointer;
+}
+
+.logo-reset:hover { background: var(--bg-card); }
+
 /* Gruppi di controlli */
 .logo-group {
   min-width: 0;

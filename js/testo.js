@@ -2,17 +2,18 @@
   'use strict';
 
   const effects = [
-    { id: 'emissioni', name: 'Emissioni', file: 'emissioni', terms: String.raw`inquinamento atmosferico|gas di scarico|particolato|anidride carbonica|fuliggine|ossidi di azoto|fumo|atmosferic\p{L}*|inquin\p{L}*|aria|emission\p{L}*|smog|co[₂2]|gas serra|fumi|polveri sottili` },
-    { id: 'falda', name: 'Falda', terms: String.raw`inquinamento (?:idrico|dell[’\x27]acqua|delle falde)|(?:contamin|inquin)\p{L}* (?:l[’\x27]acqua|le falde|dell[’\x27]acqua|delle falde)|risorse idriche|prosciug\p{L}*|irrig\p{L}*|potabil\p{L}*|sorgent[ei]|fium[ei]|fognatur\p{L}*|acqu\p{L}*|idric\p{L}*|fald[ae]|siccità|pozzi?|raffreddamento ad acqua` },
-    { id: 'suolo', name: 'Consumo di suolo', file: 'campi', terms: String.raw`perdita di terreno agricolo|terreno agricolo|are[ae] agricol[ae]|impermeabilizz\p{L}*|asfalt\p{L}*|edificabil\p{L}*|brownfield|urbanizz\p{L}*|suolo|cementific\p{L}*|terren\p{L}*|campi|consumo di territorio` },
-    { id: 'fauna', name: 'Flora e fauna', file: 'fauna', terms: String.raw`specie (?:protette|selvatiche)|ecosistem\p{L}*|uccell[oi]|insett[oi]|impollinator\p{L}*|nidific\p{L}*|deforest\p{L}*|albero|bosch[io]|forest[ae]|flora|fauna|biodiversità|habitat|animali|vegetazione|alberi` },
-    { id: 'energia', name: 'Tralicci', file: 'elettricità', terms: String.raw`consumo di corrente|alta tensione|rete elettrica|cavi elettrici|cabina elettrica|sottostazion\p{L}*|chilowat\p{L}*|kilowat\p{L}*|megawat\p{L}*|gigawat\p{L}*|kwh|mwh|energia|elettric\p{L}*|energetic\p{L}*|tralicc\p{L}*|megawatt|elettrodott\p{L}*` },
-    { id: 'case', name: 'Pressione sulle case', terms: String.raw`salta la corrente|manca la corrente|rete (?:al collasso|satura)|servizi (?:saturi|sotto pressione)|disserviz\p{L}*|cal[oi] di tensione|interruzion\p{L}* del servizio|blackout|pressione sulle case|pressione sulla rete|sovraccaric\p{L}*|interruzion\p{L}* di corrente` },
+    { id: 'emissioni', name: 'Emissioni', files: ['emissione'], terms: String.raw`inquinamento atmosferico|gas di scarico|particolato|anidride carbonica|fuliggine|ossidi di azoto|fumo|atmosferic\p{L}*|inquin\p{L}*|aria|emission\p{L}*|smog|co[₂2]|gas serra|fumi|polveri sottili` },
+    { id: 'falda', name: 'Falda', files: ['falda'], terms: String.raw`inquinamento (?:idrico|dell[’\x27]acqua|delle falde)|(?:contamin|inquin)\p{L}* (?:l[’\x27]acqua|le falde|dell[’\x27]acqua|delle falde)|risorse idriche|prosciug\p{L}*|irrig\p{L}*|potabil\p{L}*|sorgent[ei]|fium[ei]|fognatur\p{L}*|acqu\p{L}*|idric\p{L}*|fald[ae]|siccità|pozzi?|raffreddamento ad acqua` },
+    { id: 'suolo', name: 'Consumo di suolo', files: ['greenfield', 'brownfield'], terms: String.raw`perdita di terreno agricolo|terreno agricolo|are[ae] agricol[ae]|impermeabilizz\p{L}*|asfalt\p{L}*|edificabil\p{L}*|brownfield|urbanizz\p{L}*|suolo|cementific\p{L}*|terren\p{L}*|campi|consumo di territorio` },
+    { id: 'fauna', name: 'Flora e fauna', files: ['fauna e flora'], terms: String.raw`specie (?:protette|selvatiche)|ecosistem\p{L}*|uccell[oi]|insett[oi]|impollinator\p{L}*|nidific\p{L}*|deforest\p{L}*|albero|bosch[io]|forest[ae]|flora|fauna|biodiversità|habitat|animali|vegetazione|alberi` },
+    { id: 'energia', name: 'Tralicci', files: ['traliccio'], terms: String.raw`consumo di corrente|alta tensione|rete elettrica|cavi elettrici|cabina elettrica|sottostazion\p{L}*|chilowat\p{L}*|kilowat\p{L}*|megawat\p{L}*|gigawat\p{L}*|kwh|mwh|energia|elettric\p{L}*|energetic\p{L}*|tralicc\p{L}*|megawatt|elettrodott\p{L}*` },
+    { id: 'case', name: 'Pressione sulle case', files: ['edificio1', 'edificio2', 'edificio3'], terms: String.raw`salta la corrente|manca la corrente|rete (?:al collasso|satura)|servizi (?:saturi|sotto pressione)|disserviz\p{L}*|cal[oi] di tensione|interruzion\p{L}* del servizio|blackout|pressione sulle case|pressione sulla rete|sovraccaric\p{L}*|interruzion\p{L}* di corrente` },
     { id: 'bollette', name: 'Bollette', terms: String.raw`(?:costo|prezzo) (?:dell[’\x27](?:energia|elettricità)|della (?:luce|corrente))|costi energetici|spese per la luce|caro[- ]?(?:bollett\p{L}*|energia)|bollett\p{L}*|tariff\p{L}*|costo dell[’\x27]energia|rincar\p{L}*` },
-    { id: 'immobili', name: 'Valore immobiliare', file: 'valore immobiliare', terms: String.raw`valore degli immobili|prezz[oi] degli immobili|mercato immobiliare|affitt\p{L}*|svalut\p{L}*|quotazion\p{L}* immobiliari|immobiliar\p{L}*|affitti?|mutui?|valore delle case|prezzi? delle case` },
-    { id: 'lavoro', name: 'Posti di lavoro', file: 'posti di lavoro', terms: String.raw`assum\p{L}*|impieg\p{L}*|disoccup\p{L}*|licenzi\p{L}*|manodopera|opportunità professional\p{L}*|lavor\p{L}*|occupazion\p{L}*|assunzion\p{L}*|impiegh\p{L}*` },
-    { id: 'calore', name: 'Calore', file: 'calore', terms: String.raw`ondate? di caldo|cald[oaie]|scald\p{L}*|riscald\p{L}*|rovent[ei]|bollent[ei]|afa|afos\p{L}*|termic\p{L}*|arrovent\p{L}*|canicol[ae]|calore|surriscald\p{L}*|temperatur\p{L}*|caldo|isole? di calore` },
-    { id: 'rumore', name: 'Rumore', file: 'rumore', terms: String.raw`inquinamento acustico|disturbo acustico|ronz\p{L}*|frastuon\p{L}*|vibran[ot]\p{L}*|baccano|fracass\p{L}*|assord\p{L}*|fischi\p{L}*|insonorizz\p{L}*|rumor\p{L}*|acustic\p{L}*|decibel|ronzi\p{L}*|ventol\p{L}*|vibrazion\p{L}*` }
+    { id: 'immobili', name: 'Valore immobiliare', files: ['valore immobiliare'], terms: String.raw`valore degli immobili|prezz[oi] degli immobili|mercato immobiliare|affitt\p{L}*|svalut\p{L}*|quotazion\p{L}* immobiliari|immobiliar\p{L}*|affitti?|mutui?|valore delle case|prezzi? delle case` },
+    { id: 'lavoro', name: 'Posti di lavoro', files: ['lavoro'], terms: String.raw`assum\p{L}*|impieg\p{L}*|disoccup\p{L}*|licenzi\p{L}*|manodopera|opportunità professional\p{L}*|lavor\p{L}*|occupazion\p{L}*|assunzion\p{L}*|impiegh\p{L}*` },
+    { id: 'calore', name: 'Calore', files: ['calore'], terms: String.raw`ondate? di caldo|cald[oaie]|scald\p{L}*|riscald\p{L}*|rovent[ei]|bollent[ei]|afa|afos\p{L}*|termic\p{L}*|arrovent\p{L}*|canicol[ae]|calore|surriscald\p{L}*|temperatur\p{L}*|caldo|isole? di calore` },
+    { id: 'rumore', name: 'Rumore', files: ['rumore'], terms: String.raw`inquinamento acustico|disturbo acustico|ronz\p{L}*|frastuon\p{L}*|vibran[ot]\p{L}*|baccano|fracass\p{L}*|assord\p{L}*|fischi\p{L}*|insonorizz\p{L}*|rumor\p{L}*|acustic\p{L}*|decibel|ronzi\p{L}*|ventol\p{L}*|vibrazion\p{L}*` },
+    { id: 'comunita', name: 'Comunità', files: ['civili', 'civili preoccuapati', 'civili incazzati'], terms: String.raw`comitat\p{L}* (?:di quartiere|cittadin\p{L}*)|raccolta (?:di )?firme|cittadin\p{L}*|resident\p{L}*|abitant\p{L}*|comunità|comitat\p{L}*|vicinato|protest\p{L}*|manifestazion\p{L}*|petizion\p{L}*|assemble[ae]|preoccup\p{L}*|arrabbiat\p{L}*|rabbia|incazzat\p{L}*|indignat\p{L}*|esasperat\p{L}*` }
   ];
 
   const byId = new Map(effects.map(effect => [effect.id, effect]));
@@ -405,19 +406,14 @@
     canvas.setAttribute('aria-label', text.trim() ? `Anteprima del commento: ${text}` : 'Anteprima vuota');
   }
 
-  function drawParticle(id, x, y, size) {
+  function drawParticle(id, x, y, size, variant = 0) {
     const effect = byId.get(id);
-    if (id === 'falda') {
-      const barWidth = size * .21;
-      const barHeight = size * .84;
-      ctx.fillStyle = STUDIO_EFFECT_COLORS.water;
-      ctx.fillRect(x + size * .19, y - size * .34, barWidth, barHeight);
-      ctx.fillStyle = STUDIO_EFFECT_COLORS.contaminatedWater;
-      ctx.fillRect(x + size * .47, y - size * .5, barWidth, barHeight);
-    } else if (effect?.image) {
-      const { naturalWidth, naturalHeight } = effect.image;
+    if (effect?.images) {
+      // Più varianti (es. edifici, civili): ogni particella del cursore ha la sua.
+      const image = effect.images[variant % effect.images.length];
+      const { naturalWidth, naturalHeight } = image;
       const scale = size / Math.max(naturalWidth, naturalHeight);
-      ctx.drawImage(effect.image, x, y - naturalHeight * scale / 2, naturalWidth * scale, naturalHeight * scale);
+      ctx.drawImage(image, x, y - naturalHeight * scale / 2, naturalWidth * scale, naturalHeight * scale);
     } else if (id === 'case' || id === 'bollette') {
       ctx.save();
       ctx.translate(x, y - size / 2);
@@ -481,7 +477,7 @@
       const size = particle.size * scale;
       const particleSize = particleId === 'calore' ? size * heatParticleScales[index] : size;
       drawParticle(particleId, x + (particle.x - cursorLeft) * scale + (size - particleSize) / 2,
-        y + (particle.y - cursorTop) * scale, particleSize);
+        y + (particle.y - cursorTop) * scale, particleSize, index);
     }
   }
 
@@ -823,11 +819,14 @@
       const [fonts, level02] = await Promise.all([
         document.fonts.load('500 40px Eiffel'),
         document.fonts.load('40px "Eiffel Level 02"'),
-        ...effects.filter(effect => effect.file).map(async effect => {
-          const image = new Image();
-          image.src = `Assets/Effetti/${encodeURIComponent(effect.file)}.svg`;
-          await image.decode();
-          effect.image = image;
+        // Micro-geometrie degli sciami: Assets/micro-geometry.
+        ...effects.filter(effect => effect.files).map(async effect => {
+          effect.images = await Promise.all(effect.files.map(async file => {
+            const image = new Image();
+            image.src = `Assets/micro-geometry/${encodeURIComponent(file)}.svg`;
+            await image.decode();
+            return image;
+          }));
         })
       ]);
       if (!fonts.length || !level02.length) throw new Error('Eiffel');

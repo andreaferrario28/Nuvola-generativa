@@ -260,10 +260,10 @@
   // MOV Apple ProRes 4444 (10 bit, colore 4:4:4), la stessa qualità di un master da After
   // Effects. Fotogramma per fotogramma, nessuno perso.
   //  - Con trasparenza (per Premiere): come ffmpeg -c:v prores_ks -profile:v 4444
-  //    -pix_fmt yuva444p10le -alpha_bits 16 -vendor apl0 -r 60: alpha a 16 bit, 60 fps
-  //    costanti, e i pixel trasparenti del tutto vuoti, rgba(0,0,0,0): il canvas è solo
+  //    -pix_fmt yuva444p10le -alpha_bits 16 -vendor apl0 -r <fps>: alpha a 16 bit, fps
+  //    costanti (quelli del selettore FPS), e i pixel trasparenti del tutto vuoti, rgba(0,0,0,0): il canvas è solo
   //    pulito con clearRect, nessun colore sotto (Premiere somma il colore sotto l'alpha).
-  //  - Senza: lo sfondo scelto (bianco se è trasparente), agli fps scelti.
+  //  - Senza: lo sfondo scelto (bianco se è trasparente).
   async function exportProRes(withAlpha) {
     const [a, b] = exportRange();
     if (!(b > a)) { showStatus('Il tratto scelto è vuoto.'); return; }
@@ -271,7 +271,7 @@
     setBusy(true);
     const base = style();
     const s = withAlpha ? { ...base, background: null } : { ...base, background: base.background || STUDIO_BACKGROUNDS.white.hex };
-    const fps = withAlpha ? 60 : exportFps();
+    const fps = exportFps();
     const { width, height } = exportSize();
     const renderer = exportRenderer(s, { width, height }, withAlpha);
     frameBox.classList.toggle('transparent', withAlpha);
@@ -457,6 +457,23 @@
   ['logo-color', 'logo-background-color'].forEach(id => $(id).addEventListener('input', () => { if (!playing) render(); }));
   $('logo-format').addEventListener('change', setFormat);
   $('logo-export-scale').addEventListener('change', showDimensions);
+  // Torna ai valori standard: quelli scritti nella pagina (value / selected / checked dell'HTML).
+  function resetSettings() {
+    document.querySelectorAll('.logo-settings :is(input, select)').forEach(el => {
+      if (el.type === 'checkbox') el.checked = el.defaultChecked;
+      else if (el.tagName === 'SELECT') {
+        const preset = [...el.options].findIndex(option => option.defaultSelected);
+        el.selectedIndex = Math.max(0, preset);
+      } else el.value = el.defaultValue;
+    });
+    sliders.forEach(showSlider);
+    $('logo-micro-settings').hidden = !$('logo-micro').checked;
+    $('logo-background-color-field').hidden = $('logo-background').value !== 'custom';
+    setFormat();
+    rebuild();
+  }
+
+  $('logo-reset').addEventListener('click', resetSettings);
   $('logo-mode-static').addEventListener('click', () => setMode(false));
   $('logo-mode-animated').addEventListener('click', () => setMode(true));
 
