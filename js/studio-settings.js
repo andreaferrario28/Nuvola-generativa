@@ -1,34 +1,74 @@
 // Palette e temporizzazione Plotter / Glitch condivise dai generatori.
 const STUDIO_BACKGROUNDS = {
-  paper:       { hex: '#EDEEE9', ink: '#555555', subInk: '#555555' },
+  paper:       { hex: '#ECEDE8', ink: '#555555', subInk: '#555555' },
   white:       { hex: '#FFFFFF', ink: '#161616', subInk: '#555550' },
-  dark:        { hex: '#555555', ink: '#EDEEE9', subInk: '#EDEEE9' },
+  dark:        { hex: '#535353', ink: '#ECEDE8', subInk: '#ECEDE8' },
   transparent: { hex: null,      ink: '#161616', subInk: '#555550' }
 };
 
 // Palette dei parametri e campioni iniziali del generatore Testo.
 const STUDIO_EFFECT_COLORS = {
-  property: ['#9ECFF5', '#739CD1', '#4D6694', '#333D57'],
-  jobs: '#00A6FF',
+  property: '#527FF8',
+  jobs: '#0098BA',
+  traffic: '#00516D',
   community: '#006CA6',
-  soil: '#369E52',
-  brownfield: '#75421F',
-  flora: '#138A52',
-  water: '#1AC2CC',
+  soil: '#61C37B',
+  brownfield: '#653D3F',
+  flora: '#008F50',
+  water: '#26BFC2',
   contaminatedWater: '#7A400F',
-  pylons: '#FFD914',
-  pylonArms: '#FFB300',
-  pylonCenter: '#D8F20C',
-  houses: '#FFD914',
-  emissions: '#FF9EDF',
-  heat: '#FF5A36',
-  noise: '#982268'
+  pylons: '#E2FF18',
+  pylonCenter: '#FAE035',
+  houses: '#FAE035',
+  bills: '#DAB000',
+  emissions: '#FFA4E3',
+  heat: '#FF5C40',
+  noise: '#9C226F'
 };
 
+const STUDIO_ACCENTS = { interface: '#FF3019', poster: '#8416F4' };
+
 const STUDIO_TEXT_COLORS = {
-  plate: '#FF3319',
+  plate: STUDIO_ACCENTS.interface,
+  lowerThirdInk: '#FFFFFF',
   customBackground: '#FFFFFF'
 };
+
+const STUDIO_COLOR_PRESETS = [
+  ['Valore immobiliare', STUDIO_EFFECT_COLORS.property],
+  ['Posti di lavoro', STUDIO_EFFECT_COLORS.jobs],
+  ['Traffico', STUDIO_EFFECT_COLORS.traffic],
+  ['Falda', STUDIO_EFFECT_COLORS.water],
+  ['Greenfield', STUDIO_EFFECT_COLORS.soil],
+  ['Flora e fauna', STUDIO_EFFECT_COLORS.flora],
+  ['Brownfield', STUDIO_EFFECT_COLORS.brownfield],
+  ['Tralicci', STUDIO_EFFECT_COLORS.pylons],
+  ['Pressione sulla rete', STUDIO_EFFECT_COLORS.houses],
+  ['Bollette', STUDIO_EFFECT_COLORS.bills],
+  ['Emissioni', STUDIO_EFFECT_COLORS.emissions],
+  ['Calore', STUDIO_EFFECT_COLORS.heat],
+  ['Rumore', STUDIO_EFFECT_COLORS.noise],
+  ['Carta', STUDIO_BACKGROUNDS.paper.hex],
+  ['Grigio scuro', STUDIO_BACKGROUNDS.dark.hex],
+  ['Bianco', STUDIO_BACKGROUNDS.white.hex],
+  ['Rosso interfaccia', STUDIO_ACCENTS.interface],
+  ['Viola poster', STUDIO_ACCENTS.poster]
+];
+
+function createStudioColorPresets(input, label) {
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', label);
+  select.append(new Option('Preset colore…', ''));
+  for (const [name, hex] of STUDIO_COLOR_PRESETS) select.append(new Option(name, hex));
+  select.addEventListener('change', () => {
+    if (!select.value) return;
+    input.value = select.value;
+    select.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  return select;
+}
 
 function readStudioNumber(input, fallback) {
   const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : fallback;

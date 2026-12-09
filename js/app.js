@@ -33,7 +33,7 @@
           id: 'valore-immobiliare',
           name: 'Valore immobiliare',
           category: 'economia',
-          color: STUDIO_EFFECT_COLORS.property[1],
+          color: STUDIO_EFFECT_COLORS.property,
           shape: 'property-diamond',
           defaultLogic: 'property-grid',
           fixedLogic: true,
@@ -189,7 +189,7 @@
       // Moduli del simulatore, applicati alle posizioni generate dallo studio.
       const PYLON_MOTIF = [
         { d: [[-.17, -.17], [.17, .17], [-.17, .17], [.17, -.17]]
-          .map(([x, y]) => diamondPath(x, y, .33)).join(' '), fill: STUDIO_EFFECT_COLORS.pylonArms },
+          .map(([x, y]) => diamondPath(x, y, .33)).join(' '), fill: STUDIO_EFFECT_COLORS.pylons },
         { d: diamondPath(0, 0, .28), fill: STUDIO_EFFECT_COLORS.pylonCenter }
       ];
       const VECTOR_MOTIFS = {
@@ -391,9 +391,7 @@
         const level = effectLevel(effect.intensity);
         const radius = scenarioValue([0.13, 0.25, 0.50, 0.50], level);
         const opacity = scenarioValue([1, 0.90, 0.78, 0.66], level);
-        const palette = STUDIO_EFFECT_COLORS.property.map(hex => Number.parseInt(hex.slice(1), 16));
-        const color = `rgb(${[16, 8, 0].map(shift =>
-          Math.round(scenarioValue(palette.map(value => (value >> shift) & 255), level))).join(',')})`;
+        const color = effect.color;
         const areas = settlementAreas(W, H, true).slice(0, level < 1 ? 3 : 4);
 
         function addPass(offset, diamondRadius, passOpacity) {
@@ -762,6 +760,10 @@
          5. SPATIAL GENERATORS (12 DISTINCT ALGORITHMIC LOGICS)
          ====================================================================== */
 
+      function getEffectColor(effect) {
+        return effect.shape === 'house-outline' ? STUDIO_EFFECT_COLORS.bills : effect.color;
+      }
+
       function generateEffectLayer(effect, W, H, effectIndex) {
         const items = [];
         const lines = [];
@@ -778,7 +780,7 @@
         const minDim = Math.min(W, H);
         const baseUnit = (minDim / 90) * state.categoryScales[effect.category];
         const logic = effect.logic;
-        const color = effect.color;
+        const color = getEffectColor(effect);
         const freeAnchor = getFreeAnchor(effectIndex);
         const focalPoint = (spread = 0.14) => ({
           x: clamp(freeAnchor.x + (rng() - 0.5) * spread, 0.018, 0.982),
@@ -3113,7 +3115,8 @@
             const card = document.createElement('div');
             card.className = `rounded border transition-colors ${eff.active ? 'bg-white border-[#161616]' : 'bg-[#F1F1EF] border-[#D6D6D2] opacity-80'}`;
 
-            const color = eff.color;
+            card.setAttribute('data-effect-card', eff.id);
+            card.style.setProperty('--effect-color', getEffectColor(eff));
             const intensityHint = eff.maxDots
               ? 'Numero di pallini'
               : eff.id === 'tralicci' ? 'Numero di ramificazioni'
@@ -3158,12 +3161,12 @@
             card.innerHTML = `
               <div class="p-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-5 h-5 rounded-sm border border-black/10 bg-[#F8F8F6] flex items-center justify-center shrink-0" style="color:${color}">
+                  <span class="w-5 h-5 rounded-sm border border-black/10 bg-[#F8F8F6] flex items-center justify-center shrink-0" style="color:var(--effect-color)">
                     <svg width="14" height="14" viewBox="0 0 16 16">${eff.shape === 'pylon'
                       ? `<g transform="translate(8 8) scale(14)">${PYLON_MOTIF.map(part => `<path d="${part.d}" fill="${part.fill}"/>`).join('')}</g>`
                       : eff.iconSvg}</svg>
                   </span>
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15" style="background:${color}"></span>
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15" style="background:var(--effect-color)"></span>
                   <span class="text-xs font-semibold text-[#161616] truncate">${eff.name}</span>
                 </div>
                 <label class="inline-flex items-center cursor-pointer">
@@ -3236,6 +3239,7 @@
         container.querySelector('.house-style').addEventListener('change', event => {
           const effect = state.effects.find(e => e.id === 'pressione-rete');
           effect.shape = event.target.value;
+          event.target.closest('[data-effect-card]').style.setProperty('--effect-color', getEffectColor(effect));
           rebuildGeometry(effect.category);
         });
 
@@ -3535,6 +3539,8 @@
       }
 
       function bindTypographyEvents() {
+        const color = document.getElementById('typographyColorInput');
+        document.getElementById('typographyColorPresets').appendChild(createStudioColorPresets(color, 'Preset per logo e testi'));
         document.getElementById('gridVisible').addEventListener('change', event => {
           state.grid.visible = event.target.checked;
           updateGridPreview();
@@ -3964,7 +3970,7 @@
             const tab = btn.dataset.mobileTab;
             document.querySelectorAll('.mobile-tab-btn').forEach(b => {
               const active = b.dataset.mobileTab === tab;
-              b.classList.toggle('border-[#FF5D38]', active);
+              b.classList.toggle('border-[color:var(--accent)]', active);
               b.classList.toggle('text-[#161616]', active);
               b.classList.toggle('font-semibold', active);
               b.classList.toggle('border-transparent', !active);

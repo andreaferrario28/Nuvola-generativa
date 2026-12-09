@@ -67,6 +67,12 @@
 .text-fields { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
 .text-fields label { flex: 1; }
 .text-controls fieldset { min-width: 0; margin: 0; padding: .65rem; border: 1px solid var(--border); }
+.text-controls .lower-third-colors { margin-bottom: 1rem; }
+.color-presets:not([hidden]) { margin: -.65rem 0 1rem; }
+.line-color-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .65rem; }
+.line-color-row > span { grid-column: 1 / -1; }
+.line-color-row input { width: 2rem; height: 1.5rem; vertical-align: middle; cursor: pointer; }
+.line-color-row select { padding: .25rem; }
 #effects { display: grid; gap: .85rem; max-height: 260px; overflow: auto; }
 #effects p { margin: 0; font-size: .85rem; }
 #effects label span { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }

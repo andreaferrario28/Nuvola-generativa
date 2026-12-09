@@ -70,9 +70,18 @@
   const mode = $('mode');
   const plateColor = $('plate-color');
   const textColor = $('text-color');
+  const textColorPresets = createStudioColorPresets(textColor, 'Preset colore del testo');
+  const plateColorPresets = createStudioColorPresets(plateColor, 'Preset colore del sottopancia');
+  $('text-color-presets').appendChild(textColorPresets);
+  $('plate-color-presets').appendChild(plateColorPresets);
+  const lineColorsToggle = $('line-colors-toggle');
+  const lineColorFields = $('line-color-fields');
+  const lineColors = [];
   const resetTextColor = $('reset-text-color');
   const background = $('background');
   const backgroundColor = $('background-color');
+  const backgroundColorPresets = createStudioColorPresets(backgroundColor, 'Preset colore dello sfondo');
+  $('background-color-presets').appendChild(backgroundColorPresets);
   const fontSize = $('font-size');
   const lineBreaks = $('line-breaks');
   const paragraphAlign = $('paragraph-align');
@@ -89,7 +98,8 @@
   const colSpan = $('text-col-span'), rowSpan = $('text-row-span'), vertical = $('text-vertical');
   const layoutInputs = [format, customWidth, customHeight, ...Object.values(gridInputs),
     placement, column, row, colSpan, rowSpan, vertical];
-  const settings = [comment, mode, plateColor, textColor, $('speed'), background, backgroundColor, fontSize, lineBreaks, paragraphAlign, ...layoutInputs];
+  const settings = [comment, mode, plateColor, textColor, plateColorPresets, textColorPresets, backgroundColorPresets,
+    lineColorsToggle, $('speed'), background, backgroundColor, fontSize, lineBreaks, paragraphAlign, ...layoutInputs];
   plateColor.value = STUDIO_TEXT_COLORS.plate;
   backgroundColor.value = STUDIO_TEXT_COLORS.customBackground;
   const split = $('split');
@@ -352,9 +362,7 @@
       const cursorScale = cursorHeight / (cursorBottom - cursorTop);
       const cursorWidth = (cursorRight - cursorLeft) * cursorScale;
       const pad = usePlate ? size * .24 : 0;
-      const step = usePlate ? size * .62 : 0;
-      const paragraphWidth = (area?.width ?? width - 2 * margin) - size * .12 - cursorWidth - 2 * pad;
-      const usableWidth = paragraphWidth - step;
+      const usableWidth = (area?.width ?? width - 2 * margin) - 2 * pad - (usePlate ? 0 : size * .12 + cursorWidth);
       const lines = wrap(glyphs, manualBreaks ? Infinity : Math.max(0, usableWidth));
       if (usePlate) {
         while (lines.length > 1 && lines.at(-1).start >= lastVisibleCount) lines.pop();
@@ -367,10 +375,9 @@
       const overflow = blockHeight > (area?.height ?? height * (usePlate ? .66 : .78)) ||
         lines.some(line => ctx.measureText(line.text.trimEnd()).width > usableWidth);
       const align = { left: 0, center: .5, right: 1 }[paragraphAlign.value];
-      lines.forEach((line, index) => {
-        const indent = index ? step : 0;
-        const remaining = paragraphWidth - indent - ctx.measureText(line.text.trimEnd()).width;
-        line.left = margin + indent + Math.max(0, remaining) * align;
+      lines.forEach(line => {
+        const remaining = usableWidth - ctx.measureText(line.text.trimEnd()).width;
+        line.left = margin + Math.max(0, remaining) * align;
       });
       return { lines, size, cursorAscent, cursorScale, overflow, top, lineHeight, pad, usePlate };
     }
@@ -403,9 +410,9 @@
     if (id === 'falda') {
       const barWidth = size * .21;
       const barHeight = size * .84;
-      ctx.fillStyle = '#2CC6C6';
+      ctx.fillStyle = STUDIO_EFFECT_COLORS.water;
       ctx.fillRect(x + size * .19, y - size * .34, barWidth, barHeight);
-      ctx.fillStyle = '#740';
+      ctx.fillStyle = STUDIO_EFFECT_COLORS.contaminatedWater;
       ctx.fillRect(x + size * .47, y - size * .5, barWidth, barHeight);
     } else if (effect?.image) {
       const { naturalWidth, naturalHeight } = effect.image;
@@ -415,8 +422,8 @@
       ctx.save();
       ctx.translate(x, y - size / 2);
       ctx.scale(size / 16, size / 16);
-      ctx.fillStyle = '#FFEC3E';
-      ctx.strokeStyle = '#E0B500';
+      ctx.fillStyle = STUDIO_EFFECT_COLORS.houses;
+      ctx.strokeStyle = STUDIO_EFFECT_COLORS.bills;
       ctx.lineWidth = 1.5;
       if (id === 'case') ctx.fill(house);
       else ctx.stroke(house);
@@ -524,12 +531,43 @@
   }
 
   function automaticInk(usePlate) {
-    if (usePlate) return contrastingInk(plateColor.value);
+    if (usePlate) return STUDIO_TEXT_COLORS.lowerThirdInk;
     if (background.value === 'custom') return contrastingInk(backgroundColor.value);
     return STUDIO_BACKGROUNDS[background.value].ink;
   }
 
-  function render(count, visible = cursorIndices, glitchElapsed, words = [], transparent = false, neutralIds = neutralEffectIds, erasing = false) {
+  function renderLineColorControls() {
+    const enabled = layout?.usePlate && lineColorsToggle.checked;
+    lineColorFields.replaceChildren();
+    if (!enabled) return;
+    for (const [index, line] of layout.lines.entries()) {
+      if (!line.text.trim()) continue;
+      const row = document.createElement('div');
+      row.className = 'line-color-row';
+      const title = document.createElement('span');
+      title.textContent = `Riga ${index + 1}`;
+      row.appendChild(title);
+      for (const [key, label, fallback] of [['ink', 'Testo', textColor.value], ['plate', 'Fondo', plateColor.value]]) {
+        const field = document.createElement('label');
+        field.textContent = label;
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.value = lineColors[index]?.[key] ?? fallback;
+        input.setAttribute('aria-label', `${label} della riga ${index + 1}`);
+        input.addEventListener('change', () => {
+          lineColors[index] ??= {};
+          lineColors[index][key] = input.value;
+          play();
+        });
+        field.appendChild(input);
+        field.appendChild(createStudioColorPresets(input, `Preset per ${label.toLowerCase()} della riga ${index + 1}`));
+        row.appendChild(field);
+      }
+      lineColorFields.appendChild(row);
+    }
+  }
+
+  function render(count, visible = cursorIndices, glitchElapsed, words = [], transparent = false, neutralIds = neutralEffectIds) {
     const fill = background.value === 'custom' ? backgroundColor.value : STUDIO_BACKGROUNDS[background.value].hex;
     if (transparent || !fill) ctx.clearRect(0, 0, canvas.width, canvas.height);
     else {
@@ -544,12 +582,9 @@
     const ink = customTextColor ? textColor.value : automaticInk(usePlate);
     ctx.font = font;
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = ink;
     const wordsVisible = glitchElapsed !== undefined && wordGlitchVisible(glitchElapsed);
     let cursorX = margin;
     let cursorY = top;
-    let plateRight = 0;
-    const plate = plateColor.value;
 
     for (const [index, line] of lines.entries()) {
       if (line.start > count) break;
@@ -561,38 +596,29 @@
       const x = left + pad;
       const y = top + index * lineHeight;
       const baseline = y + size * (usePlate ? .91 : .89);
+      const colors = usePlate && lineColorsToggle.checked ? lineColors[index] : undefined;
       if (usePlate) {
         if (!prefix.trim()) continue;
         const measure = ctx.measureText(prefix.trimEnd());
         const right = Math.max(measure.width, measure.actualBoundingBoxRight);
         const width = right + 2 * pad;
-        if (left + width >= plateRight) {
-          plateRight = left + width;
-          cursorY = baseline - cursorAscent;
-        }
-        ctx.save();
-        ctx.fillStyle = plate;
+        ctx.fillStyle = colors?.plate ?? plateColor.value;
         ctx.fillRect(left, y, width, lineHeight);
-        ctx.fillStyle = ink;
       }
+      ctx.fillStyle = colors?.ink ?? ink;
       if (glitchElapsed !== undefined && words.length && prefix.length) {
         drawGlitchedLine(prefix, glyphs[line.start].index, x, baseline, font, size, wordsVisible, words);
       } else {
         ctx.fillText(prefix, x, baseline);
       }
-      if (usePlate) {
-        ctx.restore();
-      } else if (!finished || line.start < lastVisibleCount) {
+      if (!usePlate && (!finished || line.start < lastVisibleCount)) {
         const cursorText = finished ? prefix.trimEnd() : prefix;
         cursorX = x + ctx.measureText(cursorText).width;
         cursorY = baseline - cursorAscent;
       }
     }
 
-    if (!usePlate || plateRight > 0) {
-      const swarm = usePlate && (finished || erasing) && visible.length === 0 ? cursorIndices.slice(0, 1) : visible;
-      drawCursor(effectAt(count), (usePlate ? plateRight : cursorX) + size * .12, cursorY, cursorScale, swarm, neutralIds);
-    }
+    if (!usePlate) drawCursor(effectAt(count), cursorX + size * .12, cursorY, cursorScale, visible, neutralIds);
   }
 
   function setControls() {
@@ -602,7 +628,8 @@
     split.disabled = !ready || recording || !runs.length;
     markWords.disabled = !ready || recording;
     resetTextColor.disabled = recording || !customTextColor;
-    for (const control of [...settings, ...$('effects').querySelectorAll('select'), ...markedWordsList.querySelectorAll('button, select')]) {
+    for (const control of [...settings, ...lineColorFields.querySelectorAll('input, select'),
+      ...$('effects').querySelectorAll('select'), ...markedWordsList.querySelectorAll('button, select')]) {
       control.disabled = recording;
     }
   }
@@ -631,7 +658,7 @@
         if (count === length) typingEnd = now;
       }
 
-      if (now >= nextCursorStep) {
+      if (!usePlate && now >= nextCursorStep) {
         visible = advanceCursor();
         nextCursorStep = now + cursorStepDuration * (visible.length === cursorParticles.length ? 2 : 1);
       }
@@ -641,13 +668,13 @@
       const visibleCount = erasing
         ? eraseStops[eraseStops.length - 2 - Math.floor((elapsed - hold) / eraseInterval)] ?? 0
         : count;
-      const neutral = !effectAt(visibleCount);
+      const neutral = !usePlate && !effectAt(visibleCount);
       if (neutral && now >= nextNeutralStep) {
         neutralMix.advance();
         nextNeutralStep = now + neutralStepDuration;
       }
 
-      render(visibleCount, visible, elapsed, words, transparent, neutralMix.ids, erasing);
+      render(visibleCount, visible, elapsed, words, transparent, neutralMix.ids);
       if (usePlate) return erasing && visibleCount === 0;
       return elapsed !== undefined && elapsed >= hold && (neutral || visible.length === cursorParticles.length);
     };
@@ -678,10 +705,16 @@
 
   function refresh() {
     cancelAnimationFrame(animation);
-    $('plate-color-field').hidden = mode.value !== 'lower-third';
+    const usePlate = mode.value === 'lower-third';
+    $('plate-color-field').hidden = !usePlate;
+    $('plate-color-presets').hidden = !usePlate;
+    $('lower-third-colors').hidden = !usePlate;
+    $('swarm-settings').hidden = usePlate;
     $('background-color-field').hidden = background.value !== 'custom';
+    $('background-color-presets').hidden = background.value !== 'custom';
     syncTextColor();
     buildLayout();
+    renderLineColorControls();
     setControls();
     status.textContent = '';
     if (runs.length && !layout) {
@@ -826,16 +859,22 @@
     textColor.addEventListener('input', selectTextColor);
     textColor.addEventListener('change', () => {
       selectTextColor();
+      renderLineColorControls();
       play();
     });
     resetTextColor.addEventListener('click', () => {
       customTextColor = false;
       syncTextColor();
+      renderLineColorControls();
       setControls();
       play();
     });
     plateColor.addEventListener('change', () => {
-      syncTextColor();
+      renderLineColorControls();
+      play();
+    });
+    lineColorsToggle.addEventListener('change', () => {
+      renderLineColorControls();
       play();
     });
     for (const control of layoutInputs) control.addEventListener('change', refresh);

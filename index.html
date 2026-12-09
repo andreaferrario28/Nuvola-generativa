@@ -35,7 +35,7 @@
 
   <!-- Mobile Navigation Tabs (Visible only on screens < lg) -->
   <div class="lg:hidden flex border-b border-[#D6D6D2] bg-[#F8F8F6] shrink-0 font-mono-tech text-xs">
-    <button data-mobile-tab="canvas" class="mobile-tab-btn flex-1 py-2.5 text-center font-semibold border-b-2 border-[#FF5D38] text-[#161616]">Foglio</button>
+    <button data-mobile-tab="canvas" class="mobile-tab-btn flex-1 py-2.5 text-center font-semibold border-b-2 border-[color:var(--accent)] text-[#161616]">Foglio</button>
     <button data-mobile-tab="effects" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">11 Effetti</button>
     <button data-mobile-tab="settings" class="mobile-tab-btn flex-1 py-2.5 text-center text-[#666662] border-b-2 border-transparent">Layout & Export</button>
   </div>
@@ -79,7 +79,7 @@
           <span id="particleCountBadge">0 geometrie</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btnRandomizeTop" class="px-3 py-1.5 bg-[#161616] hover:bg-[#FF5D38] text-white text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Riposiziona la composizione e i testi">
+          <button id="btnRandomizeTop" class="px-3 py-1.5 bg-[#161616] hover:bg-[var(--accent)] text-white text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Riposiziona la composizione e i testi">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <span>Rigenera</span>
           </button>
@@ -89,7 +89,7 @@
           </button>
           <button type="button" id="moveToggle" aria-pressed="false" aria-controls="moveControls" class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] aria-pressed:bg-[#161616] aria-pressed:text-white cursor-pointer">Sposta e ruota</button>
           <span id="moveHint" class="text-[10px] text-[#666662] hidden sm:inline"></span>
-          <span id="recordingBadge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded bg-[#FF5D38] text-white font-semibold text-[10px]">
+          <span id="recordingBadge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--accent)] text-white font-semibold text-[10px]">
             <span class="w-2 h-2 rounded-full bg-white rec-dot"></span>
             REC WEBM...
           </span>
@@ -128,7 +128,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <!-- Playback Buttons -->
           <div class="flex flex-wrap items-center gap-1.5">
-            <button id="btnAnimIn" class="px-2.5 py-1.5 bg-[#161616] hover:bg-[#FF5D38] text-white rounded text-[11px] font-mono-tech uppercase tracking-wide transition-colors cursor-pointer">
+            <button id="btnAnimIn" class="px-2.5 py-1.5 bg-[#161616] hover:bg-[var(--accent)] text-white rounded text-[11px] font-mono-tech uppercase tracking-wide transition-colors cursor-pointer">
               ▶ Ingresso (IN)
             </button>
             <button id="btnAnimOut" class="px-2.5 py-1.5 bg-white hover:bg-[#161616] hover:text-white text-[#161616] border border-[#161616] rounded text-[11px] font-mono-tech uppercase tracking-wide transition-colors cursor-pointer">
@@ -281,6 +281,7 @@
             </label>
             <label class="layout-field">Colore logo e testi <input id="typographyColorInput" type="color" value="#ff3319" /></label>
           </div>
+          <div id="typographyColorPresets" class="layout-field"></div>
 
           <div class="flex items-center justify-between gap-2 pt-2">
             <h2 class="settings-label">Testi</h2>
@@ -293,7 +294,7 @@
         <section class="pt-4 border-t border-[#D6D6D2] space-y-2 pb-4">
           <label class="block font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[#666662] mb-2">Esportazione Grafica & Motion</label>
 
-          <button id="btnExportSVG" class="w-full py-2.5 px-3 bg-[#161616] hover:bg-[#FF5D38] text-white rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
+          <button id="btnExportSVG" class="w-full py-2.5 px-3 bg-[#161616] hover:bg-[var(--accent)] text-white rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
             <span>Esporta SVG (Livelli)</span>
             <span class="text-[10px] opacity-80">.SVG</span>
           </button>
@@ -306,7 +307,7 @@
           <label class="layout-field">Formato video
             <select id="videoFormat"><option value="webm">WebM</option><option value="mov">MOV</option></select>
           </label>
-          <button id="btnExportLoop" class="w-full py-2.5 px-3 bg-white hover:border-[#FF5D38] hover:text-[#FF5D38] text-[#161616] border border-[#D6D6D2] rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
+          <button id="btnExportLoop" class="w-full py-2.5 px-3 bg-white hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] text-[#161616] border border-[#D6D6D2] rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
             Esporta video in loop · 10 s
           </button>
           <label class="layout-field">Effetti per IN / OUT
@@ -326,7 +327,7 @@
   <!-- Custom Non-Blocking Toast Notification -->
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
     <div id="toastInner" class="bg-[#161616] text-white font-mono-tech text-xs px-4 py-2.5 rounded shadow-lg border border-[#333330] flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-[#FF5D38]"></span>
+      <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
       <span id="toastMessage">Pronto</span>
     </div>
   </div>

@@ -37,9 +37,16 @@
         <input type="color" id="text-color" value="#161616">
         <button type="button" id="reset-text-color" disabled>Automatico</button>
       </div>
+      <div id="text-color-presets" class="color-presets"></div>
       <label class="color-field" id="plate-color-field" hidden>Colore sottopancia
-        <input type="color" id="plate-color" value="#ff3319">
+        <input type="color" id="plate-color" value="#ff3019">
       </label>
+      <div id="plate-color-presets" class="color-presets" hidden></div>
+      <fieldset id="lower-third-colors" class="lower-third-colors" hidden>
+        <legend>Colori del sottopancia</legend>
+        <label><input id="line-colors-toggle" type="checkbox"> Colori diversi per riga</label>
+        <div id="line-color-fields"></div>
+      </fieldset>
       <label for="comment">Commento Instagram</label>
       <textarea id="comment" rows="5" spellcheck="false">I data center inquinano aria e consumano enormi quantità di acqua</textarea>
       <fieldset class="word-settings">
@@ -111,6 +118,7 @@
         <label class="color-field" id="background-color-field" hidden>Colore sfondo
           <input type="color" id="background-color" value="#ffffff">
         </label>
+        <div id="background-color-presets" hidden></div>
         <label><input id="text-grid-visible" type="checkbox"> Mostra griglia</label>
         <div class="text-grid-controls">
           <label>Colonne <input type="number" id="text-grid-columns" min="1" max="12" step="1" value="5"></label>
@@ -138,7 +146,7 @@
           </label>
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset id="swarm-settings">
         <legend>Sciame per passaggio</legend>
         <div id="effects"></div>
         <button type="button" id="split" disabled>Dividi il passaggio</button>
