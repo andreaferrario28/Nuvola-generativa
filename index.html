@@ -43,7 +43,7 @@
   <!-- ========================================================================
        MAIN 3-COLUMN STUDIO WORKSPACE
        ======================================================================== -->
-  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden lg:overflow-clip">
 
     <!-- ======================================================================
          LEFT PANEL: 11 EFFECTS (4 CATEGORIES)
@@ -61,7 +61,7 @@
       </div>
 
       <!-- Dynamic Effects List Container -->
-      <div id="effectsContainer" class="flex-1 overflow-y-auto p-3 space-y-4">
+      <div id="effectsContainer" class="flex-1 min-h-0 overflow-y-auto lg:overscroll-y-contain p-3 space-y-4">
         <!-- Populated by JS -->
       </div>
     </aside>

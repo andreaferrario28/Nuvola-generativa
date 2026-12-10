@@ -253,6 +253,11 @@
       transition: transform 0.18s ease;
       box-shadow: 0 1px 2px rgba(0,0,0,0.2);
     }
+    .eff-toggle:focus-visible + .toggle-pill {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+
     input:checked + .toggle-pill {
       background: #161616;
     }

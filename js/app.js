@@ -3112,6 +3112,9 @@
 
       function renderEffectsPanel() {
         const container = document.getElementById('effectsContainer');
+        const scrollTop = container.scrollTop;
+        const focusedToggle = document.activeElement?.closest('.eff-toggle');
+        const focusedId = container.contains(focusedToggle) ? focusedToggle.dataset.id : null;
         container.innerHTML = '';
 
         CATEGORIES.forEach(cat => {
@@ -3198,7 +3201,7 @@
                   <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15" style="background:var(--effect-color)"></span>
                   <span class="text-xs font-semibold text-[#161616] truncate">${effectLabel(eff)}</span>
                 </div>
-                <label class="inline-flex items-center cursor-pointer">
+                <label class="relative inline-flex items-center cursor-pointer">
                   <input type="checkbox" class="sr-only eff-toggle" data-id="${eff.id}" aria-label="${effectLabel(eff)}" ${eff.active ? 'checked' : ''} />
                   <span class="toggle-pill"></span>
                 </label>
@@ -3249,6 +3252,7 @@
 
         // Attach listeners
         container.querySelectorAll('.eff-toggle').forEach(el => {
+          if (el.dataset.id === focusedId) el.focus({ preventScroll: true });
           el.addEventListener('change', (e) => {
             const eff = state.effects.find(x => x.id === e.target.dataset.id);
             if (!eff) return;
@@ -3285,6 +3289,7 @@
         for (const button of container.querySelectorAll('[data-remove-level]')) {
           button.addEventListener('click', () => removeEffectLevel(button.dataset.removeLevel));
         }
+        container.scrollTop = scrollTop;
       }
 
       function addEffectLevel(type) {
