@@ -1,19 +1,53 @@
 (() => {
   'use strict';
 
+  // Le forme vettoriali della tavola di riferimento usano una griglia di 160 × 160.
+  const circle = 'M0 80a80 80 0 1 0 160 0a80 80 0 1 0-160 0Z';
+  const soilGrid = 'M31 0h20v31h58V0h20v31h31v20h-31v58h31v20h-31v31h-20v-31H51v31H31v-31H0v-20h31V51H0V31h31Z M51 51h58v58H51Z';
+  const blue = '#006da1';
+
+  function shape(color, outline) {
+    return { color, path: new Path2D(outline) };
+  }
+
   const effects = [
     { label: 'Emissioni', file: 'emissioni', selected: true },
-    { label: 'Falda', file: 'falde', selected: true },
-    { label: 'Calore', file: 'calore' },
-    { label: 'Rumore', file: 'rumore' },
-    { label: 'Traffico', file: 'traffico' },
-    { label: 'Consumo di suolo', file: 'campi' },
-    { label: 'Flora e fauna', file: 'fauna' },
-    { label: 'Tralicci', file: 'elettricità' },
-    { label: 'Valore immobiliare', file: 'valore immobiliare' },
-    { label: 'Posti di lavoro', file: 'posti di lavoro' },
-    { label: 'Pressione sulle case', color: '#FFEC3E' },
-    { label: 'Bollette', color: '#E0B500', outline: true }
+    { label: 'Falda', selected: true, variants: [[
+      shape('#704000', 'M0 10h102v34H0Z M0 105h102v34H0Z'),
+      shape('#2bbfc1', 'M57 57h103v34H57Z')
+    ]] },
+    { label: 'Calore', variants: [[shape('#ff5d3d', circle)]] },
+    { label: 'Rumore', variants: [[shape('#9e216f', Array.from({ length: 4 }, (_, row) => {
+      const y = row * 40;
+      return `M0 ${y}h30v14h17V${y}h65v14h17V${y}h31v26h-31v14h-17V${y + 26}H47v14H30V${y + 26}H0Z`;
+    }).join(' '))]] },
+    { label: 'Consumo di suolo', variants: [
+      [shape('#62c47e', soilGrid)],
+      [shape('#633b3d', soilGrid)]
+    ] },
+    { label: 'Flora e fauna', variants: [[shape('#00934f', circle)]] },
+    { label: 'Tralicci', variants: [[
+      shape('#ffec3e', 'M47 0L80 34 114 1 159 48 126 80 158 114 112 160 79 126 45 159 0 112 33 79 1 45Z'),
+      shape('#e3ff15', 'M80 34L126 80 79 126 33 79Z')
+    ]] },
+    { label: 'Svalutazione immobiliare', variants: [[shape('#194461',
+      [[80, 37], [37, 80], [123, 80], [80, 123]].map(([x, y]) =>
+        `M${x} ${y - 37}l37 37l-37 37l-37-37Z M${x} ${y - 22}l22 22l-22 22l-22-22Z`
+      ).join(' ')
+    )]] },
+    { label: 'Posti di lavoro', variants: [[shape(blue,
+      circle + ' M17 80a63 63 0 1 0 126 0a63 63 0 1 0-126 0Z'
+    )]] },
+    { label: 'Pressione sulle case', variants: [
+      [shape('#ddb000', 'M0 0h52v51h57V0h51v125h-46v35H0Z')],
+      [shape('#ddb000', 'M0 0h114v18h46v126h-46v16H0Z')],
+      [shape('#ddb000', 'M39 0h121v125h-35v35H0V81h39Z')]
+    ] },
+    { label: 'Comunità', variants: [
+      [shape(blue, circle)],
+      [shape(blue, 'M75 5q5-4 10 0l71 53q6 4 3 12l-27 82q-2 8-10 8H38q-8 0-10-8L1 70q-3-8 3-12Z')],
+      [shape(blue, 'M80 0l20 40 44-10-18 42 34 29-44 10v46l-36-28-36 28v-46L0 101l34-29-18-42 44 10Z')]
+    ] }
   ];
   const $ = id => document.getElementById(id);
   const format = $('video-format');
@@ -23,7 +57,6 @@
   const underlay = $('video-underlay');
   const canvas = $('video-canvas');
   const ctx = canvas.getContext('2d');
-  const house = new Path2D('M2 3h6v2h6v7h-4v2H2z');
   const play = $('video-play');
   const download = $('video-download');
   const downloadMp4 = $('video-download-mp4');
@@ -32,13 +65,13 @@
   const controls = [format, speed, size, source, downloadMp4, downloadMp4Black];
   const fps = 30;
   const blackoutStart = .88;
-  const darkeningStart = .73;
   const glitchClusters = [
     { x: .23, y: .31, radiusX: .21, radiusY: .17, weight: 1 },
     { x: .72, y: .67, radiusX: .22, radiusY: .19, weight: .92 },
     { x: .83, y: .20, radiusX: .11, radiusY: .10, weight: .62 }
   ];
   let particles = [];
+  let idleMotifCount = 0;
   let animation;
   let previewUrl;
 
@@ -47,38 +80,25 @@
     return noise - Math.floor(noise);
   }
 
-  function makeBlackMotif(image) {
-    const mask = document.createElement('canvas');
-    const scale = 256 / Math.max(image.naturalWidth, image.naturalHeight);
-    mask.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    mask.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = mask.getContext('2d');
-    context.drawImage(image, 0, 0, mask.width, mask.height);
-    context.globalCompositeOperation = 'source-in';
-    context.fillStyle = '#000';
-    context.fillRect(0, 0, mask.width, mask.height);
-    return mask;
-  }
-
-  function drawMotif(effect, x, y, diameter, black) {
+  function drawMotif(particle, index) {
+    const { effect, x, y, diameter } = particle;
     if (effect.image) {
       const { naturalWidth, naturalHeight } = effect.image;
       const scale = diameter / Math.max(naturalWidth, naturalHeight);
       const w = naturalWidth * scale;
       const h = naturalHeight * scale;
-      ctx.drawImage(black ? effect.blackImage : effect.image, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(effect.image, x - w / 2, y - h / 2, w, h);
       return;
     }
 
     ctx.save();
     ctx.translate(x - diameter / 2, y - diameter / 2);
-    ctx.scale(diameter / 16, diameter / 16);
-    const color = black ? '#000' : effect.color;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    if (effect.outline) ctx.stroke(house);
-    else ctx.fill(house);
+    ctx.scale(diameter / 160, diameter / 160);
+    const variant = Math.floor(hash(index, 71) * effect.variants.length);
+    for (const { color, path } of effect.variants[variant]) {
+      ctx.fillStyle = color;
+      ctx.fill(path, 'evenodd');
+    }
     ctx.restore();
   }
 
@@ -103,7 +123,8 @@
     const chosen = effects.filter(effect => effect.selected);
     const diameter = Number(size.value);
     // Limita l'area occupata dal disturbo di base.
-    const capacity = Math.min(140, Math.floor(width * height * .16 / diameter ** 2));
+    idleMotifCount = chosen.length;
+    const capacity = Math.max(idleMotifCount, Math.min(140, Math.floor(width * height * .16 / diameter ** 2)));
     const rows = Math.max(1, Math.round(Math.sqrt(capacity * height / width)));
     const columns = Math.max(1, Math.ceil(capacity / rows));
     const cellWidth = width / columns;
@@ -116,7 +137,7 @@
     })).sort((a, b) => a.delay - b.delay).slice(0, capacity);
 
     for (const [index, particle] of particles.entries()) {
-      particle.effect = chosen[Math.floor(hash(index, 5) * chosen.length)];
+      particle.effect = chosen[index] ?? chosen[Math.floor(hash(index, 5) * chosen.length)];
       particle.density = glitchDensity(particle.x / width, particle.y / height);
     }
 
@@ -141,7 +162,12 @@
     });
     particles.push(...lateParticles);
 
+    renderIdle();
+  }
+
+  function renderIdle() {
     render(0);
+    particles.slice(0, idleMotifCount).forEach(drawMotif);
   }
 
   function render(progress) {
@@ -155,7 +181,6 @@
     }
 
     const intensity = progress / blackoutStart;
-    const darkening = Math.max(0, (progress - darkeningStart) / (blackoutStart - darkeningStart));
     const tick = Math.floor(progress * Number(speed.value) * 19);
     const surge = Math.max(0, (intensity - .72) / .28);
     for (const [index, particle] of particles.entries()) {
@@ -166,8 +191,7 @@
       const contrast = surge * (density * .23 - (1 - density) ** 2 * .36);
       const visibility = Math.max(.1, Math.min(.84, activity + contrast));
       if (hash(index, tick + 11) > visibility) continue;
-      const black = hash(index, 59) < darkening * (.24 + particle.density * .27);
-      drawMotif(particle.effect, particle.x, particle.y, particle.diameter, black);
+      drawMotif(particle, index);
     }
   }
 
@@ -219,7 +243,7 @@
     } catch {
       status.textContent = 'Esportazione non riuscita. Riprova.';
     } finally {
-      render(0);
+      renderIdle();
       updateControls(false);
     }
   }
@@ -299,7 +323,7 @@
       cancelAnimationFrame(animation);
       stream?.getTracks().forEach(track => track.stop());
       underlay.pause();
-      render(0);
+      renderIdle();
       updateControls(false);
     }
   }
@@ -316,7 +340,7 @@
       underlay.hidden = false;
     }
     underlay.load();
-    render(0);
+    renderIdle();
     status.textContent = '';
   }
 
@@ -327,7 +351,6 @@
         image.src = 'Assets/Effetti/' + encodeURIComponent(effect.file) + '.svg';
         await image.decode();
         effect.image = image;
-        effect.blackImage = makeBlackMotif(image);
       }));
     } catch {
       status.textContent = 'Caricamento delle microgeometrie non riuscito.';
