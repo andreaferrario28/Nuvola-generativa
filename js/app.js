@@ -274,6 +274,8 @@
         })),
         layers: new Map(),
         move: { enabled: false, positions: new Map() },
+        // Take bold: poster massimalista con le microgeometrie, alternativo agli effetti.
+        bold: { enabled: false, seed: 0, variant: 'auto', palette: 'auto', density: 60, reserve: true, ink: true },
         // Motion engine
         anim: {
           mode: 'effects-preview',     // 'effects-preview' | 'static' | 'in' | 'out' | 'loop' | 'continuous' | 'continuous-paused'
@@ -1816,6 +1818,10 @@
           total += layer.items.length + layer.lines.length;
         }
 
+        if (state.bold.enabled) {
+          const { width: W, height: H } = FORMATS[state.format];
+          total = getBoldComposition(W, H).count;
+        }
         document.getElementById('particleCountBadge').textContent = `${total} geometrie`;
         if (state.anim.mode === 'effects-preview') updateEffectsPreviewStatus();
         renderCanvas(state.anim.progress);
@@ -2235,7 +2241,7 @@
       }
 
       function getTypographyArtwork(W, H) {
-        const { enabled, position, blocks, color } = state.typography;
+        const { enabled, position, blocks } = state.typography;
         const grid = getGridMetrics(W, H);
         const ratio = CLOUD_EDITION_LOGO.width / CLOUD_EDITION_LOGO.height;
         const width = Math.min(W * (state.format === 'a4' ? 0.52 : 0.47), H * 0.48 * ratio);
@@ -2253,7 +2259,7 @@
           const origin = textOrigin(block, grid, textLines.length, col, row);
           return textLines.map((text, i) => ({
             text, x: origin.x, y: origin.y + i * block.size * 1.1,
-            font: block.font, size: block.size, align: block.align ?? 'left', color
+            font: block.font, size: block.size, align: block.align ?? 'left', color: typographyColor()
           }));
         });
         return { logo, lines };
@@ -2360,7 +2366,7 @@
           ctx.translate(x, y);
           ctx.scale(scale, scale);
           ctx.translate(-CLOUD_EDITION_LOGO.minX, -CLOUD_EDITION_LOGO.minY);
-          ctx.fillStyle = state.typography.color;
+          ctx.fillStyle = typographyColor();
           for (const path of LOGO_PATHS) ctx.fill(path);
           ctx.restore();
         }
@@ -2479,6 +2485,11 @@
 
         const { simulatorMotion, acousticTime, contamination, style } = frame;
         if (targetCanvas === canvas) previewFrame = frame;
+        if (state.bold.enabled) {
+          StudioBold.draw(ctx, getBoldComposition(W, H), { progress, time, motion: simulatorMotion, style });
+          drawTypographyCanvas(ctx, getTypographyArtwork(W, H), progress);
+          return;
+        }
         // Draw all active layers
         state.layers.forEach((layer, effectId) => {
           if (effectIds && !effectIds.has(effectId)) return;
@@ -2690,7 +2701,10 @@
           parts.push(`  <g id="background"><rect width="${W}" height="${H}" fill="${bgInfo.hex}"/></g>`);
         }
 
-        state.layers.forEach((layer, effectId) => {
+        if (state.bold.enabled) {
+          parts.push(StudioBold.svg(getBoldComposition(W, H), { progress, time, motion: simulatorMotion, style }));
+        }
+        if (!state.bold.enabled) state.layers.forEach((layer, effectId) => {
           const eff = state.effects.find(e => e.id === effectId);
           if (layer.items.length === 0 && layer.lines.length === 0) return;
           const groupStart = parts.length;
@@ -2847,7 +2861,7 @@
           parts.push('  <g id="typography-overlay">');
           if (artwork.logo) {
             const { x, y, scale } = artwork.logo;
-            parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${state.typography.color}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)}) translate(${-CLOUD_EDITION_LOGO.minX} ${-CLOUD_EDITION_LOGO.minY})">`);
+            parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${typographyColor()}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)}) translate(${-CLOUD_EDITION_LOGO.minX} ${-CLOUD_EDITION_LOGO.minY})">`);
             for (const path of CLOUD_EDITION_LOGO.paths) parts.push(`      <path d="${path}"${opacity(typographyAlpha)}/>`);
             parts.push('    </g>');
           }
@@ -3024,7 +3038,8 @@
         const initial = previewFrame ?? animationFrame(state.anim.progress, state.anim.motionTime);
         const selectedEffect = loop ? '' : document.getElementById('videoEffects').value;
         const activeIds = loop ? [] : getVideoEffectIds();
-        const effectIds = loop ? undefined : new Set(selectedEffect ? activeIds.filter(id => id === selectedEffect) : activeIds);
+        const effectIds = loop || state.bold.enabled ? undefined
+          : new Set(selectedEffect ? activeIds.filter(id => id === selectedEffect) : activeIds);
         if (effectIds?.size === 0) return;
         const duration = kind === 'in' ? INTRO_SECONDS : OUTRO_SECONDS;
         const speed = state.anim.speed;
@@ -3067,7 +3082,7 @@
           else if (loop) frames.push(frames[0]);
           const movie = format === 'mov' ? createAlphaMovie(frames, width, height, fps)
             : StudioWebM.mux(frames, width, height, fps, alpha);
-          const name = loop ? 'loop-10s' : `${selectedEffect || 'tutti-gli-effetti'}-${kind}`;
+          const name = loop ? 'loop-10s' : `${state.bold.enabled ? 'take-bold' : selectedEffect || 'tutti-gli-effetti'}-${kind}`;
           downloadBlob(movie, `the-clouded-issue-${name}.${format}`);
           showToast(`${loop ? 'Loop di 10 s' : kind.toUpperCase()} esportato in ${format.toUpperCase()}`);
         } catch (error) {
@@ -3323,10 +3338,124 @@
 
       function regenerateComposition() {
         state.variation = Math.floor(Math.random() * 0x100000000);
+        if (state.bold.enabled) state.bold.seed = Math.floor(Math.random() * 0x100000000);
         rebuildGeometry();
       }
 
+      /* ---- Take bold ---- */
+
+      let boldComposition = null;
+
+      function boldPaletteInfo() {
+        return StudioBold.PALETTES[StudioBold.resolve(state.bold).palette];
+      }
+
+      function typographyColor() {
+        return state.bold.enabled && state.bold.ink ? boldPaletteInfo().ink : state.typography.color;
+      }
+
+      // Aree di logo e testi da lasciare libere nella trama.
+      function boldReserveBoxes(W, H) {
+        if (!state.bold.reserve) return [];
+        const artwork = getTypographyArtwork(W, H);
+        const boxes = [];
+        if (artwork.logo) {
+          const { x, y, width, height } = artwork.logo;
+          boxes.push({ left: x, top: y, right: x + width, bottom: y + height });
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        for (const line of artwork.lines) {
+          if (!line.text.trim()) continue;
+          ctx.font = textFont(line);
+          const width = ctx.measureText(line.text).width;
+          const left = line.x - width * ({ left: 0, center: .5, right: 1 }[line.align] ?? 0);
+          boxes.push({ left, top: line.y - line.size * .86, right: left + width, bottom: line.y + line.size * .24 });
+        }
+        ctx.restore();
+        return boxes;
+      }
+
+      function getBoldComposition(W, H) {
+        const { seed, variant, palette, density } = state.bold;
+        const reserve = boldReserveBoxes(W, H);
+        const key = JSON.stringify([W, H, seed, variant, palette, density,
+          reserve.map(box => [box.left, box.top, box.right, box.bottom].map(Math.round))]);
+        if (boldComposition?.key !== key) {
+          boldComposition = StudioBold.generate(W, H, { seed, variant, palette, density: density / 100, reserve });
+          boldComposition.key = key;
+        }
+        return boldComposition;
+      }
+
+      function syncBoldControls() {
+        const { enabled, variant, palette, density, reserve, ink } = state.bold;
+        document.getElementById('boldControls').hidden = !enabled;
+        document.getElementById('btnBoldTop').setAttribute('aria-pressed', String(enabled));
+        document.getElementById('moveToggle').disabled = enabled;
+        document.getElementById('boldVariant').value = variant;
+        document.getElementById('boldPalette').value = palette;
+        document.getElementById('boldDensity').value = density;
+        document.getElementById('boldDensityValue').textContent = density;
+        document.getElementById('boldReserve').checked = reserve;
+        document.getElementById('boldInk').checked = ink;
+        if (enabled) {
+          const { width: W, height: H } = FORMATS[state.format];
+          const comp = getBoldComposition(W, H);
+          document.getElementById('boldTakeLabel').textContent = `Take bold · ${comp.label}`;
+          document.getElementById('particleCountBadge').textContent = `${comp.count} geometrie`;
+        } else {
+          renderPositionedLayers();
+        }
+      }
+
+      function renderBold() {
+        syncBoldControls();
+        renderCanvas(state.anim.progress);
+      }
+
+      function newBoldTake() {
+        state.bold.enabled = true;
+        state.bold.seed = Math.floor(Math.random() * 0x100000000);
+        if (state.move.enabled) document.getElementById('moveToggle').click();
+        renderBold();
+        showToast(`Take bold: ${boldComposition.label}`);
+      }
+
+      function exitBold() {
+        if (!state.bold.enabled) return;
+        state.bold.enabled = false;
+        syncBoldControls();
+      }
+
+      function bindBoldEvents() {
+        const variant = document.getElementById('boldVariant');
+        const palette = document.getElementById('boldPalette');
+        for (const [id, label] of Object.entries(StudioBold.VARIANTS)) variant.append(new Option(label, id));
+        for (const [id, { label }] of Object.entries(StudioBold.PALETTES)) palette.append(new Option(label, id));
+        document.getElementById('btnBoldTop').addEventListener('click', newBoldTake);
+        document.getElementById('boldExit').addEventListener('click', exitBold);
+        variant.addEventListener('change', () => { state.bold.variant = variant.value; renderBold(); });
+        palette.addEventListener('change', () => { state.bold.palette = palette.value; renderBold(); });
+        document.getElementById('boldDensity').addEventListener('input', event => {
+          state.bold.density = Number(event.target.value);
+          renderBold();
+        });
+        for (const [id, key] of [['boldReserve', 'reserve'], ['boldInk', 'ink']]) {
+          document.getElementById(id).addEventListener('change', event => {
+            state.bold[key] = event.target.checked;
+            renderBold();
+          });
+        }
+        // Toccare i parametri riporta alla composizione a effetti.
+        const effects = document.getElementById('panelEffects');
+        for (const type of ['input', 'change']) effects.addEventListener(type, exitBold, true);
+        syncBoldControls();
+      }
+
       function mixRandomEffects() {
+        state.bold.enabled = false;
+        syncBoldControls();
         // Randomly select 3 to 5 effects with balanced intensities
         const targetCount = 3 + Math.floor(Math.random() * 3);
         const indices = state.effects.map((_, index) => index);
@@ -3654,6 +3783,7 @@
             ['id', ...EFFECT_PRESET_FIELDS].filter(key => key in effect).map(key => [key, effect[key]])
           )),
           positions: [...state.move.positions],
+          bold: { ...state.bold },
           motion: {
             mode: isContinuousMode() ? 'continuous-paused' : anim.mode === 'effects-preview' ? 'effects-preview' : 'static',
             style: anim.style, progress: anim.progress, speed: anim.speed,
@@ -3746,6 +3876,16 @@
             align: ['left', 'center', 'right'].includes(block.align) ? block.align : 'left'
           }));
         }
+        const bold = saved.bold ?? {};
+        state.bold = {
+          enabled: bold.enabled === true,
+          seed: Number.isInteger(bold.seed) ? bold.seed >>> 0 : 0,
+          variant: Object.hasOwn(StudioBold.VARIANTS, bold.variant) ? bold.variant : 'auto',
+          palette: Object.hasOwn(StudioBold.PALETTES, bold.palette) ? bold.palette : 'auto',
+          density: Math.round(presetNumber(bold.density, 60, 0, 100)),
+          reserve: bold.reserve !== false,
+          ink: bold.ink !== false
+        };
         const motion = saved.motion;
         state.anim.style = MOTION_STYLES.includes(motion?.style) ? motion.style : 'simulator';
         state.anim.speed = presetNumber(motion?.speed, 1, .4, 2.5);
@@ -3882,6 +4022,7 @@
         syncBackgroundButtons();
         renderEffectsPanel();
         renderTextBlocks();
+        syncBoldControls();
         selectSheetFormat(state.format);
       }
 
@@ -3908,11 +4049,13 @@
 
         // Reset / All On
         document.getElementById('btnAllOff').addEventListener('click', () => {
+          exitBold();
           state.effects.forEach(e => { e.active = false; });
           renderEffectsPanel();
           rebuildGeometry();
         });
         document.getElementById('btnAllOn').addEventListener('click', () => {
+          exitBold();
           state.effects.forEach(e => { e.active = true; });
           renderEffectsPanel();
           rebuildGeometry();
@@ -4067,6 +4210,7 @@
       window.addEventListener('load', () => {
         restoreVisualSnapshot(readVisualStorage(CURRENT_VISUAL_KEY));
         bindEvents();
+        bindBoldEvents();
         bindVisualPresets();
         renderCompositionSettings();
         saveCurrentVisual();

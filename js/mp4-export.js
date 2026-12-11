@@ -5,7 +5,7 @@
 // bitrate scelti da noi. Il file MP4 è scritto qui (una traccia video, un solo chunk).
 //
 //   encodeH264Mp4({ width, height, fps, frames, draw, onProgress }) → Promise<Blob>
-//     draw(index) deve disegnare il fotogramma `index` e restituire il canvas 2D da codificare.
+//     draw(index) deve disegnare il fotogramma `index` e restituire (anche con una Promise) il canvas 2D da codificare.
 //   canEncodeH264Mp4() → true se il browser ha WebCodecs.
 const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
   'use strict';
@@ -162,7 +162,7 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
     try {
       for (let i = 0; i < frames; i++) {
         if (failure) throw failure;
-        const source = draw(i);
+        const source = await draw(i);              // draw può anche essere asincrona
         const { data } = source.getContext('2d').getImageData(0, 0, width, height);
         toI420(data, width, height, yuv);
         const frame = new VideoFrame(yuv, {

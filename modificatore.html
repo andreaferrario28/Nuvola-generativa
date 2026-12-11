@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modificatore — The Clouded Issue</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/strumenti.css">
+  <script src="js/studio-settings.js" defer></script>
+  <script src="js/mp4-export.js" defer></script>
+  <script src="js/prores-export.js" defer></script>
+  <script src="js/studio-export.js" defer></script>
+  <script src="js/modificatore-ai.js" defer></script>
+  <script src="js/modificatore.js" defer></script>
+</head>
+<body class="studio-page">
+  <header class="studio-header">
+    <a class="studio-brand" href="index.html">
+      <picture class="studio-brand-mark"><img src="Assets/LOGO%20OFFICIAL.svg" width="5665" height="3837" alt="The Clouded Issue"></picture>
+      <span>Generative Identity</span>
+    </a>
+    <nav class="studio-nav" aria-label="Pagine dello studio">
+      <a href="index.html">Parametri</a>
+      <a href="testo.html">Testo</a>
+      <a href="video.html">Video</a>
+      <a href="logo.html">Logo</a>
+      <a href="infografiche.html">Infografiche</a>
+      <a href="modificatore.html" aria-current="page">Modificatore</a>
+    </nav>
+  </header>
+
+  <main class="tool-workspace">
+    <section class="tool-settings" aria-labelledby="mod-heading">
+      <h1 id="mod-heading">Modificatore</h1>
+      <p class="tool-intro">Carica un'immagine o un video, scegli il soggetto e trasformalo nel traliccio dei font Eiffel Level oppure scomponilo nelle microgeometrie.</p>
+
+      <fieldset>
+        <legend>Sorgente</legend>
+        <label class="tool-field"><span>Immagine o video <span class="tool-hint">(anche trascinandolo sull'anteprima)</span></span>
+          <input type="file" id="source" accept="image/*,video/*">
+        </label>
+        <p id="source-info" class="tool-hint">Nessun file caricato: c'è un'immagine di prova.</p>
+      </fieldset>
+
+      <div class="tool-segmented" role="group" aria-label="Effetto">
+        <button type="button" data-effect="truss" aria-pressed="true">Traliccio Eiffel</button>
+        <button type="button" data-effect="geometry" aria-pressed="false">Microgeometrie</button>
+      </div>
+
+      <fieldset>
+        <legend>Soggetto</legend>
+        <label class="tool-field"><span>Cosa viene trasformato</span>
+          <select id="mask-mode">
+            <option value="all">Tutta l'immagine (per luminosità)</option>
+            <option value="dark">Le zone scure</option>
+            <option value="light">Le zone chiare</option>
+            <option value="color">Un colore (clic sull'anteprima)</option>
+            <option value="person">Persone (riconoscimento automatico)</option>
+            <option value="object">Un oggetto (clic sull'anteprima, automatico)</option>
+          </select>
+        </label>
+        <p id="mask-hint" class="tool-hint"></p>
+        <label class="tool-field" data-for="dark light"><span>Soglia <output id="threshold-value">50%</output></span>
+          <input type="range" id="threshold" min=".02" max=".98" step=".01" value=".5">
+        </label>
+        <div class="tool-row" data-for="color">
+          <label class="tool-field"><span>Colore scelto</span><input type="color" id="key-color" value="#c82828"></label>
+          <label class="tool-field"><span>Tolleranza <output id="tolerance-value">25%</output></span>
+            <input type="range" id="tolerance" min=".04" max=".8" step=".01" value=".25">
+          </label>
+        </div>
+        <label class="tool-field"><span>Morbidezza del bordo <output id="softness-value">2</output></span>
+          <input type="range" id="softness" min="0" max="8" step="1" value="2">
+        </label>
+        <label class="tool-check"><input type="checkbox" id="invert"> Inverti (trasforma lo sfondo)</label>
+        <label class="tool-field" data-video><span>Stabilità nei video <output id="stability-value">40%</output></span>
+          <input type="range" id="stability" min="0" max=".9" step=".05" value=".4">
+        </label>
+
+        <p class="tool-hint">Area: dipingi sull'anteprima per limitare l'effetto a una zona (vale per tutti i fotogrammi).</p>
+        <div class="tool-row">
+          <button type="button" class="tool-button" id="paint" aria-pressed="false">Dipingi area</button>
+          <button type="button" class="tool-button" id="erase" aria-pressed="false">Gomma</button>
+          <button type="button" class="tool-button" id="clear-area">Cancella area</button>
+        </div>
+        <label class="tool-field" style="margin-top:.6rem"><span>Pennello <output id="brush-value">8%</output></span>
+          <input type="range" id="brush" min=".01" max=".3" step=".01" value=".08">
+        </label>
+        <label class="tool-check"><input type="checkbox" id="show-mask"> Mostra la maschera</label>
+      </fieldset>
+
+      <fieldset id="truss-settings">
+        <legend>Traliccio Eiffel</legend>
+        <label class="tool-field"><span>Peso (come i font Level)</span>
+          <select id="weight">
+            <option value="level01">Level 01</option>
+            <option value="level02" selected>Level 02</option>
+            <option value="level03">Level 03</option>
+            <option value="air">Level Air</option>
+          </select>
+        </label>
+        <label class="tool-check"><input type="checkbox" id="negative"> In negativo (come Level -01 / -02)</label>
+        <label class="tool-field"><span>Struttura</span>
+          <select id="structure">
+            <option value="band">Fascia lungo il contorno</option>
+            <option value="fill">Riempimento a triangoli</option>
+            <option value="both">Fascia e riempimento</option>
+          </select>
+        </label>
+        <label class="tool-field"><span>Larghezza della fascia <output id="band-value">26 px</output></span>
+          <input type="range" id="band" min="6" max="90" step="1" value="26">
+        </label>
+        <label class="tool-field"><span>Lunghezza dei moduli <output id="panel-value">22 px</output></span>
+          <input type="range" id="panel" min="6" max="80" step="1" value="22">
+        </label>
+        <label class="tool-field"><span>Sfaccettatura del contorno <output id="facet-value">6 px</output></span>
+          <input type="range" id="facet" min="1" max="30" step="1" value="6">
+        </label>
+        <label class="tool-field"><span>Linee interne (luminosità) <output id="levels-value">0</output></span>
+          <input type="range" id="levels" min="0" max="5" step="1" value="0">
+        </label>
+        <label class="tool-check"><input type="checkbox" id="midline" checked> Linea centrale nei moduli</label>
+        <label class="tool-field"><span>Dettaglio del contorno</span>
+          <select id="detail">
+            <option value="220">Basso (più veloce)</option>
+            <option value="340" selected>Medio</option>
+            <option value="520">Alto</option>
+          </select>
+        </label>
+        <div class="tool-row">
+          <label class="tool-field"><span>Colore delle linee</span><input type="color" id="line-color" value="#FF3019"></label>
+        </div>
+        <label class="tool-field"><span>Animazione</span>
+          <select id="truss-motion">
+            <option value="none">Nessuna</option>
+            <option value="draw">Si costruisce</option>
+            <option value="jitter">Tremolio</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset id="geometry-settings" hidden>
+        <legend>Microgeometrie</legend>
+        <div id="geometries" class="tool-swatches"></div>
+        <label class="tool-field" style="margin-top:.8rem"><span>Grandezza delle celle <output id="cell-value">30 px</output></span>
+          <input type="range" id="cell" min="8" max="140" step="1" value="30">
+        </label>
+        <label class="tool-field"><span>Quanto si scompone <output id="amount-value">70%</output></span>
+          <input type="range" id="amount" min="0" max="1" step=".01" value=".7">
+        </label>
+        <label class="tool-field"><span>Dimensione delle microgeometrie <output id="scale-value">100%</output></span>
+          <input type="range" id="geo-scale" min=".3" max="2" step=".05" value="1">
+        </label>
+        <label class="tool-field"><span>Dispersione <output id="scatter-value">15%</output></span>
+          <input type="range" id="scatter" min="0" max="1.5" step=".05" value=".15">
+        </label>
+        <label class="tool-field"><span>Colori</span>
+          <select id="geo-colors">
+            <option value="original">Originali delle microgeometrie</option>
+            <option value="image">Presi dall'immagine</option>
+            <option value="solid">Un solo colore</option>
+          </select>
+        </label>
+        <label class="tool-field" data-for-colors="solid"><span>Colore</span><input type="color" id="geo-color" value="#FF3019"></label>
+        <label class="tool-check"><input type="checkbox" id="luma-size" checked> Più grandi dove l'immagine è scura</label>
+        <label class="tool-check"><input type="checkbox" id="rotate" checked> Rotazioni di 90°</label>
+        <label class="tool-check"><input type="checkbox" id="hollow" checked> Le celle scomposte si svuotano</label>
+        <label class="tool-field" data-for-hollow><span>Colore del vuoto</span><input type="color" id="void-color" value="#FFFFFF"></label>
+        <label class="tool-field"><span>Animazione</span>
+          <select id="geo-motion">
+            <option value="none">Nessuna</option>
+            <option value="grow" selected>Si scompone nel tempo</option>
+            <option value="glitch">Glitch</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Uscita</legend>
+        <label class="tool-field"><span>Fondo</span>
+          <select id="backdrop">
+            <option value="image">Immagine originale</option>
+            <option value="faded">Immagine sbiadita</option>
+            <option value="white">Bianco</option>
+            <option value="paper">Carta</option>
+            <option value="black">Nero</option>
+            <option value="transparent">Trasparente</option>
+          </select>
+        </label>
+        <label class="tool-field"><span>Formato</span>
+          <select id="format">
+            <option value="source">Come la sorgente</option>
+            <option value="1920x1080">16:9 · 1920 × 1080</option>
+            <option value="1080x1920">9:16 · 1080 × 1920</option>
+            <option value="1080x1350">4:5 · 1080 × 1350</option>
+            <option value="1080x1080">1:1 · 1080 × 1080</option>
+          </select>
+        </label>
+        <div class="tool-row">
+          <label class="tool-field"><span>FPS</span>
+            <select id="fps">
+              <option value="25" selected>25</option>
+              <option value="30">30</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <label class="tool-field" data-image><span>Durata (immagini)</span>
+            <input type="number" id="duration" min="1" max="60" step="1" value="6">
+          </label>
+        </div>
+        <p class="tool-hint">L'audio del video non viene esportato: rimettilo in montaggio.</p>
+      </fieldset>
+    </section>
+
+    <section class="tool-output" aria-label="Anteprima del modificatore">
+      <div class="tool-toolbar">
+        <span id="dimensions"></span>
+        <div class="tool-actions">
+          <button type="button" id="play">Riproduci</button>
+          <button type="button" id="export-png">PNG del fotogramma</button>
+          <button type="button" id="export-mp4">Esporta MP4</button>
+          <button type="button" id="export-mov" class="primary">MOV ProRes</button>
+        </div>
+      </div>
+      <div class="tool-stage" id="stage">
+        <div class="tool-frame" id="frame">
+          <canvas id="canvas" width="1600" height="1000" role="img" aria-label="Anteprima dell'effetto"></canvas>
+          <canvas id="overlay" class="tool-overlay" width="1600" height="1000" aria-hidden="true"></canvas>
+        </div>
+      </div>
+      <div class="tool-timeline">
+        <input type="range" id="scrub" min="0" max="1" step=".001" value="0" aria-label="Posizione nel video">
+        <output id="time">0,0 / 6,0 s</output>
+      </div>
+      <p id="status" class="tool-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

@@ -30,6 +30,8 @@
       <a href="testo.html">Testo</a>
       <a href="video.html">Video</a>
       <a href="logo.html">Logo</a>
+      <a href="infografiche.html">Infografiche</a>
+      <a href="modificatore.html">Modificatore</a>
     </nav>
   </header>
 
@@ -87,6 +89,10 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
             <span>Mix Effetti</span>
           </button>
+          <button id="btnBoldTop" aria-controls="boldControls" class="px-3 py-1.5 bg-[var(--accent)] hover:bg-[#161616] text-white text-xs font-mono-tech uppercase tracking-wide rounded transition-colors flex items-center gap-1.5 cursor-pointer" title="Genera un poster massimalista con le microgeometrie">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="9" height="9"/><rect x="13" y="2" width="4" height="4"/><rect x="18" y="7" width="4" height="4"/><rect x="13" y="13" width="9" height="9"/><rect x="2" y="13" width="4" height="4"/><rect x="7" y="18" width="4" height="4"/></svg>
+            <span>Take Bold</span>
+          </button>
           <button type="button" id="moveToggle" aria-pressed="false" aria-controls="moveControls" class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] aria-pressed:bg-[#161616] aria-pressed:text-white cursor-pointer">Sposta e ruota</button>
           <span id="moveHint" class="text-[10px] text-[#666662] hidden sm:inline"></span>
           <span id="recordingBadge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--accent)] text-white font-semibold text-[10px]">
@@ -106,6 +112,27 @@
           <output id="effectRotationValue" for="effectRotation">0°</output>
         </label>
         <button type="button" id="moveReset" disabled class="px-2 py-1 rounded border border-[#D6D6D2] bg-white text-[#161616] cursor-pointer disabled:opacity-40">Ripristina posizione e rotazione</button>
+      </div>
+      <div id="boldControls" hidden class="px-4 py-2 bg-[#F8F8F6] border-b border-[#D6D6D2] shrink-0 font-mono-tech text-[11px] text-[#161616]">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span id="boldTakeLabel" class="font-semibold"></span>
+          <label class="inline-flex items-center gap-2">
+            <span>Composizione</span>
+            <select id="boldVariant" class="px-1.5 py-1 rounded border border-[#D6D6D2] bg-white"><option value="auto">Casuale</option></select>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <span>Palette</span>
+            <select id="boldPalette" class="px-1.5 py-1 rounded border border-[#D6D6D2] bg-white"><option value="auto">Casuale</option></select>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <span>Densità</span>
+            <input type="range" id="boldDensity" class="tech-slider w-24" min="0" max="100" value="60" />
+            <output id="boldDensityValue" for="boldDensity">60</output>
+          </label>
+          <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="boldReserve" checked /> Spazio per logo e testi</label>
+          <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="boldInk" checked /> Logo nel colore della take</label>
+          <button type="button" id="boldExit" class="px-2 py-1 rounded border border-[#161616] bg-white cursor-pointer hover:bg-[#161616] hover:text-white">Torna ai parametri</button>
+        </div>
       </div>
 
       <!-- Canvas Drafting Workspace -->
@@ -339,6 +366,8 @@
   <script src="js/studio-settings.js"></script>
   <script src="js/field-outlines.js"></script>
   <script src="js/webm-export.js"></script>
+  <script src="js/micro-geometries.js"></script>
+  <script src="js/bold-poster.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

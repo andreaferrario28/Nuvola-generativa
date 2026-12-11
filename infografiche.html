@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Infografiche — The Clouded Issue</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/strumenti.css">
+  <script src="js/studio-settings.js" defer></script>
+  <script src="js/mp4-export.js" defer></script>
+  <script src="js/prores-export.js" defer></script>
+  <script src="js/studio-export.js" defer></script>
+  <script src="js/infografiche-data.js" defer></script>
+  <script src="js/infografiche.js" defer></script>
+</head>
+<body class="studio-page">
+  <header class="studio-header">
+    <a class="studio-brand" href="index.html">
+      <picture class="studio-brand-mark"><img src="Assets/LOGO%20OFFICIAL.svg" width="5665" height="3837" alt="The Clouded Issue"></picture>
+      <span>Generative Identity</span>
+    </a>
+    <nav class="studio-nav" aria-label="Pagine dello studio">
+      <a href="index.html">Parametri</a>
+      <a href="testo.html">Testo</a>
+      <a href="video.html">Video</a>
+      <a href="logo.html">Logo</a>
+      <a href="infografiche.html" aria-current="page">Infografiche</a>
+      <a href="modificatore.html">Modificatore</a>
+    </nav>
+  </header>
+
+  <main class="tool-workspace">
+    <section class="tool-settings" aria-labelledby="info-heading">
+      <h1 id="info-heading">Infografiche</h1>
+      <p class="tool-intro">Data center nell'area metropolitana di Milano: i 133 comuni e i pallini della ricerca del Politecnico, che compaiono in tre tempi (attivi, in costruzione, pianificati).</p>
+
+      <fieldset>
+        <legend>Video</legend>
+        <label class="tool-field"><span>Formato</span>
+          <select id="format">
+            <option value="1920x1080">16:9 · 1920 × 1080</option>
+            <option value="3840x2160">16:9 · 3840 × 2160 (4K)</option>
+            <option value="1080x1920">9:16 · 1080 × 1920</option>
+            <option value="1440x1080">4:3 · 1440 × 1080</option>
+            <option value="1080x1350">4:5 · 1080 × 1350</option>
+            <option value="1080x1080">1:1 · 1080 × 1080</option>
+          </select>
+        </label>
+        <label class="tool-field"><span>Durata <output id="duration-value">14 s</output></span>
+          <input type="range" id="duration" min="6" max="40" step="1" value="14">
+        </label>
+        <label class="tool-field"><span>FPS</span>
+          <select id="fps">
+            <option value="25">25</option>
+            <option value="30" selected>30</option>
+            <option value="50">50</option>
+            <option value="60">60</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Mappa</legend>
+        <label class="tool-field"><span>Sfondo</span>
+          <select id="background">
+            <option value="white">Bianco</option>
+            <option value="paper">Carta</option>
+            <option value="dark">Grigio scuro</option>
+            <option value="black">Nero</option>
+            <option value="transparent">Trasparente</option>
+          </select>
+        </label>
+        <label class="tool-field"><span>Territorio</span>
+          <select id="territory">
+            <option value="fill">Riempito, confini chiari</option>
+            <option value="lines">Solo confini</option>
+          </select>
+        </label>
+        <label class="tool-check"><input type="checkbox" id="hosts" checked> Evidenzia i comuni con data center</label>
+        <label class="tool-check"><input type="checkbox" id="milan-label" checked> Scritta “Milano”</label>
+        <label class="tool-field"><span>Comparsa del territorio</span>
+          <select id="reveal">
+            <option value="ripple">Dal centro verso l'esterno</option>
+            <option value="fade">Dissolvenza</option>
+            <option value="none">Già presente</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Data center</legend>
+        <div class="tool-row">
+          <label class="tool-field"><span>Attivi</span><input type="color" id="color-active" value="#48BEFF"></label>
+          <label class="tool-field"><span>In costruzione</span><input type="color" id="color-construction" value="#005BB5"></label>
+          <label class="tool-field"><span>Pianificati</span><input type="color" id="color-planned" value="#FE5F55"></label>
+        </div>
+        <label class="tool-field"><span>Grandezza dei pallini <output id="dot-scale-value">100%</output></span>
+          <input type="range" id="dot-scale" min=".5" max="2.5" step=".05" value="1">
+        </label>
+        <label class="tool-field"><span>Ordine di comparsa</span>
+          <select id="order">
+            <option value="random">Casuale</option>
+            <option value="west">Da ovest a est</option>
+            <option value="center">Dal centro verso l'esterno</option>
+            <option value="size">Dal più piccolo al più grande</option>
+          </select>
+        </label>
+        <label class="tool-check"><input type="checkbox" id="ripple" checked> Onda quando un pallino compare</label>
+        <label class="tool-check"><input type="checkbox" id="dot-stroke" checked> Bordo chiaro attorno ai pallini</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Testi</legend>
+        <label class="tool-check"><input type="checkbox" id="show-legend" checked> Legenda con contatori</label>
+        <p class="tool-hint">I contatori arrivano ai numeri della ricerca. Nella figura i pallini rossi visibili sono 25 e quelli azzurri 30, perché alcuni si sovrappongono.</p>
+        <div class="tool-row">
+          <label class="tool-field"><span>Attivi</span><input type="number" id="count-active" min="0" step="1" value="33"></label>
+          <label class="tool-field"><span>In costr.</span><input type="number" id="count-construction" min="0" step="1" value="10"></label>
+          <label class="tool-field"><span>Pianificati</span><input type="number" id="count-planned" min="0" step="1" value="23"></label>
+        </div>
+        <label class="tool-field"><span>Titolo</span>
+          <input type="text" id="title" value="Data center nell'area metropolitana di Milano">
+        </label>
+        <label class="tool-check"><input type="checkbox" id="show-source" checked> Fonte</label>
+      </fieldset>
+    </section>
+
+    <section class="tool-output" aria-label="Anteprima dell'infografica">
+      <div class="tool-toolbar">
+        <span id="dimensions"></span>
+        <div class="tool-actions">
+          <button type="button" id="play">Riproduci</button>
+          <button type="button" id="export-png">PNG del fotogramma</button>
+          <button type="button" id="export-mp4">Esporta MP4</button>
+          <button type="button" id="export-mov" class="primary">MOV ProRes con trasparenza</button>
+        </div>
+      </div>
+      <div class="tool-stage">
+        <div class="tool-frame" id="frame">
+          <canvas id="canvas" width="1920" height="1080" role="img" aria-label="Mappa animata dei data center nell'area metropolitana di Milano"></canvas>
+        </div>
+      </div>
+      <div class="tool-timeline">
+        <input type="range" id="scrub" min="0" max="1" step=".001" value="1" aria-label="Posizione nel video">
+        <output id="time">0,0 / 14,0 s</output>
+      </div>
+      <p id="status" class="tool-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
