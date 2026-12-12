@@ -278,6 +278,21 @@
               <span class="font-mono-tech text-[9px] uppercase">Trasp.</span>
             </button>
           </div>
+          <div class="mt-3 space-y-2">
+            <input type="file" id="referencePhotoInput" accept="image/*" hidden />
+            <div class="flex gap-2">
+              <button type="button" id="referencePhotoLoad" class="layout-button flex-1">Carica foto di riferimento</button>
+              <button type="button" id="referencePhotoClear" class="layout-button" hidden>Rimuovi</button>
+            </div>
+            <div id="referencePhotoOpacityRow" hidden>
+              <label class="flex items-center gap-2 text-xs text-[#666662]">
+                Opacità
+                <input type="range" id="referencePhotoOpacity" min="10" max="100" value="60" class="tech-slider flex-1 min-w-0" />
+                <span id="referencePhotoOpacityValue" class="font-mono-tech text-[10px] text-[#161616] w-8 text-right">60%</span>
+              </label>
+            </div>
+            <p class="text-[10px] text-[#666662]">Solo anteprima: la foto non viene esportata.</p>
+          </div>
         </section>
 
         <section class="pt-4 border-t border-[#D6D6D2] space-y-2">

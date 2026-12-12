@@ -2465,6 +2465,20 @@
         };
       }
 
+      const referencePhoto = { image: null, url: null, opacity: .6 };
+
+      function drawReferencePhoto(ctx, W, H) {
+        const { image, opacity } = referencePhoto;
+        if (!image) return;
+        // Adatta la foto al foglio riempiendolo (come background-size: cover).
+        const scale = Math.max(W / image.naturalWidth, H / image.naturalHeight);
+        const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(image, (W - w) / 2, (H - h) / 2, w, h);
+        ctx.restore();
+      }
+
       function renderCanvas(progress, targetCanvas = canvas, pixelSize, background = state.background,
         time = state.anim.motionTime, frame = animationFrame(progress, time), effectIds) {
         const { width: W, height: H } = FORMATS[state.format];
@@ -2483,6 +2497,8 @@
           ctx.fillStyle = bgInfo.hex;
           ctx.fillRect(0, 0, W, H);
         }
+        // La foto di riferimento compare solo nell'anteprima, mai nelle esportazioni.
+        if (targetCanvas === canvas) drawReferencePhoto(ctx, W, H);
 
         const { simulatorMotion, acousticTime, contamination, style } = frame;
         if (targetCanvas === canvas) previewFrame = frame;
@@ -4037,6 +4053,47 @@
         rebuildGeometry();
       }
 
+      function bindReferencePhotoEvents() {
+        const input = document.getElementById('referencePhotoInput');
+        const clear = document.getElementById('referencePhotoClear');
+        const opacityRow = document.getElementById('referencePhotoOpacityRow');
+        const opacity = document.getElementById('referencePhotoOpacity');
+        const opacityValue = document.getElementById('referencePhotoOpacityValue');
+        const sync = () => {
+          clear.hidden = opacityRow.hidden = !referencePhoto.image;
+          renderCanvas(state.anim.progress);
+        };
+        const release = () => {
+          if (referencePhoto.url) URL.revokeObjectURL(referencePhoto.url);
+          referencePhoto.image = referencePhoto.url = null;
+        };
+
+        document.getElementById('referencePhotoLoad').addEventListener('click', () => input.click());
+        input.addEventListener('change', () => {
+          const file = input.files[0];
+          input.value = '';
+          if (!file) return;
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => {
+            release();
+            Object.assign(referencePhoto, { image, url });
+            sync();
+          };
+          image.onerror = () => URL.revokeObjectURL(url);
+          image.src = url;
+        });
+        clear.addEventListener('click', () => {
+          release();
+          sync();
+        });
+        opacity.addEventListener('input', () => {
+          referencePhoto.opacity = opacity.value / 100;
+          opacityValue.textContent = `${opacity.value}%`;
+          renderCanvas(state.anim.progress);
+        });
+      }
+
       function syncBackgroundButtons() {
         for (const button of document.querySelectorAll('.bg-btn')) {
           const active = button.dataset.bg === state.background;
@@ -4125,6 +4182,7 @@
           });
         }
 
+        bindReferencePhotoEvents();
         bindTypographyEvents();
 
         // Motion Playback Controls
