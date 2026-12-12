@@ -695,7 +695,8 @@
         const cos = Math.cos(angle), sin = Math.sin(angle);
         const level = clamp(effect.intensity / 200, 0, 1);
         const lobes = [
-          [-.24, .01, .69, .50, 1.00, -.35],
+          // Il primo lobo parte quasi da zero: lo slider fa crescere le geometrie gradualmente.
+          [-.24, .01, .69, .50, 1.00, -.08],
           [.35, -.27, .61, .47, .83, .06],
           [.69, .32, .48, .34, .70, .31],
           [-.54, .49, .43, .32, .61, .48],
