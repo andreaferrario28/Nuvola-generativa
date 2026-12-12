@@ -337,7 +337,7 @@
           <button id="btnExportLoop" class="w-full py-2.5 px-3 bg-white hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] text-[#161616] border border-[#D6D6D2] rounded text-xs font-mono-tech uppercase tracking-wide flex items-center justify-between transition-colors cursor-pointer">
             Esporta video in loop · 10 s
           </button>
-          <label class="layout-field">Effetti per IN / OUT
+          <label class="layout-field">Effetti per IN, movimento e OUT
             <select id="videoEffects"><option value="">Tutti gli effetti attivi</option></select>
           </label>
           <div class="grid grid-cols-2 gap-2">
@@ -345,6 +345,22 @@
             <button type="button" id="btnExportOut" class="layout-button disabled:opacity-40 disabled:cursor-not-allowed" disabled>Esporta OUT</button>
           </div>
           <p class="text-[11px] text-[#666662]">1 s ripetibile dopo l’IN e prima dell’OUT.</p>
+          <fieldset id="videoSequence" class="space-y-2 border-t border-[#D6D6D2] pt-3">
+            <legend class="text-xs font-semibold">Sequenza video</legend>
+            <div class="flex flex-wrap gap-3 text-xs">
+              <label><input id="videoSequenceIn" type="checkbox" checked /> IN</label>
+              <label><input id="videoSequenceMotion" type="checkbox" checked /> Movimento</label>
+              <label><input id="videoSequenceOut" type="checkbox" checked /> OUT</label>
+            </div>
+            <label class="layout-field">Durata del movimento
+              <select id="videoSequenceSeconds">
+                <option>5</option><option>6</option><option>7</option><option>8</option><option>9</option>
+                <option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option>
+              </select>
+              <span class="text-[11px]">Secondi</span>
+            </label>
+            <button type="button" id="btnExportSequence" class="layout-button w-full disabled:opacity-40 disabled:cursor-not-allowed" disabled>Esporta sequenza</button>
+          </fieldset>
         </section>
 
       </div>

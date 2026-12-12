@@ -2993,6 +2993,31 @@
         select.disabled = !ids.length;
         document.getElementById('btnExportIn').disabled = select.disabled;
         document.getElementById('btnExportOut').disabled = select.disabled;
+        updateVideoSequenceControls();
+      }
+
+      function getVideoSequence() {
+        return {
+          in: document.getElementById('videoSequenceIn').checked,
+          motion: document.getElementById('videoSequenceMotion').checked,
+          out: document.getElementById('videoSequenceOut').checked
+        };
+      }
+
+      function updateVideoSequenceControls() {
+        const sequence = getVideoSequence();
+        document.getElementById('videoSequenceSeconds').disabled = !sequence.motion;
+        document.getElementById('btnExportSequence').disabled =
+          document.getElementById('videoEffects').disabled || !Object.values(sequence).some(Boolean);
+      }
+
+      function studioSequenceFrame(index, { inFrames, motionFrames, outFrames }, initial, speed) {
+        const outStart = inFrames + motionFrames;
+        const progress = index < inFrames ? index / (inFrames - 1)
+          : index < outStart ? 1 : 1 - (index - outStart) / (outFrames - 1);
+        const time = index * speed / STUDIO_VIDEO_FPS;
+        const simulatorMotion = Boolean(motionFrames) || initial.simulatorMotion;
+        return { ...initial, progress, time, simulatorMotion, acousticTime: simulatorMotion ? time : null };
       }
 
       function studioLoopFrame(index, continuous, initial, speed) {
@@ -3043,6 +3068,17 @@
         if (effectIds?.size === 0) return;
         const duration = kind === 'in' ? INTRO_SECONDS : OUTRO_SECONDS;
         const speed = state.anim.speed;
+        const sequence = kind === 'sequence' ? getVideoSequence() : null;
+        const seconds = Number(document.getElementById('videoSequenceSeconds').value);
+        const fps = STUDIO_VIDEO_FPS;
+        const transitionFrames = seconds => Math.max(2, Math.round(seconds * fps / speed));
+        const segments = sequence && {
+          inFrames: sequence.in ? transitionFrames(INTRO_SECONDS) : 0,
+          motionFrames: sequence.motion ? seconds * fps : 0,
+          outFrames: sequence.out ? transitionFrames(OUTRO_SECONDS) : 0
+        };
+        const sequenceFrames = segments && segments.inFrames + segments.motionFrames + segments.outFrames;
+        if (sequenceFrames === 0) return;
         const background = state.background;
         const { width, height } = FORMATS[state.format];
         const panels = ['panelEffects', 'panelCanvas', 'panelSettings'].map(id => document.getElementById(id));
@@ -3052,10 +3088,9 @@
         showRecordingBadge(format.toUpperCase());
         try {
           const output = document.createElement('canvas');
-          const fps = STUDIO_VIDEO_FPS;
-          const motionFrames = Math.max(2, Math.round(duration * fps / speed));
+          const motionFrames = transitionFrames(duration);
           const holdStart = kind === 'out' ? 0 : motionFrames;
-          const frameCount = loop ? STUDIO_LOOP_SECONDS * fps : motionFrames + STUDIO_TRANSITION_HOLD_FRAMES;
+          const frameCount = sequenceFrames ?? (loop ? STUDIO_LOOP_SECONDS * fps : motionFrames + STUDIO_TRANSITION_HOLD_FRAMES);
           const renderedFrames = continuous ? Math.ceil(frameCount / 2) : loop ? frameCount - 1 : frameCount;
           const alpha = background === 'transparent';
           if (format === 'mov') await loadAlphaExporter();
@@ -3065,8 +3100,9 @@
           let previousProgress;
           for (let index = 0; index < renderedFrames; index++) {
             const frame = loop ? studioLoopFrame(index, continuous, initial, speed)
-              : studioTransitionFrame(index, motionFrames, kind, initial, duration, speed);
-            if (!loop && index === holdStart + STUDIO_TRANSITION_HOLD_FRAMES - 1) {
+              : segments ? studioSequenceFrame(index, segments, initial, speed)
+                : studioTransitionFrame(index, motionFrames, kind, initial, duration, speed);
+            if (!loop && !segments && index === holdStart + STUDIO_TRANSITION_HOLD_FRAMES - 1) {
               frames.push(frames[holdStart]);
             } else if (!frame.simulatorMotion && frame.acousticTime === null && frame.progress === previousProgress) {
               frames.push(frames.at(-1));
@@ -3082,9 +3118,13 @@
           else if (loop) frames.push(frames[0]);
           const movie = format === 'mov' ? createAlphaMovie(frames, width, height, fps)
             : StudioWebM.mux(frames, width, height, fps, alpha);
-          const name = loop ? 'loop-10s' : `${state.bold.enabled ? 'take-bold' : selectedEffect || 'tutti-gli-effetti'}-${kind}`;
+          const sequenceName = sequence && [
+            sequence.in && 'in', sequence.motion && `movimento-${seconds}s`, sequence.out && 'out'
+          ].filter(Boolean).join('-');
+          const name = loop ? 'loop-10s' : `${state.bold.enabled ? 'take-bold' : selectedEffect || 'tutti-gli-effetti'}-${sequenceName || kind}`;
           downloadBlob(movie, `the-clouded-issue-${name}.${format}`);
-          showToast(`${loop ? 'Loop di 10 s' : kind.toUpperCase()} esportato in ${format.toUpperCase()}`);
+          const label = loop ? 'Loop di 10 s' : sequence ? 'Sequenza' : kind.toUpperCase();
+          showToast(`${label} esportat${sequence ? 'a' : 'o'} in ${format.toUpperCase()}`);
         } catch (error) {
           console.error(error);
           showToast(format === 'webm' ? 'WebM non disponibile. Prova il formato MOV.'
@@ -4168,6 +4208,8 @@
         document.getElementById('btnExportLoop').addEventListener('click', () => exportStudioVideo('loop'));
         document.getElementById('btnExportIn').addEventListener('click', () => exportStudioVideo('in'));
         document.getElementById('btnExportOut').addEventListener('click', () => exportStudioVideo('out'));
+        document.getElementById('videoSequence').addEventListener('change', updateVideoSequenceControls);
+        document.getElementById('btnExportSequence').addEventListener('click', () => exportStudioVideo('sequence'));
 
         // Mobile Tab Switching
         document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
