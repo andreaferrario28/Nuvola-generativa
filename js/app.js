@@ -166,6 +166,7 @@
           color: STUDIO_EFFECT_COLORS.noise,
           defaultLogic: 'diagonal-bands',
           fixedLogic: true,
+          waves: 'none',
           active: false,
           intensity: 62,
           iconSvg: '<path d="M1 8L11 2M2 12L14 5M5 14L15 8" stroke="currentColor"/><path d="M4 11L10 7M8 13L15 8.8" stroke="currentColor" stroke-width="2.4"/>'
@@ -688,8 +689,9 @@
         });
       }
 
-      function makeHeatPattern(effect, W, H, origin, step, extent, seed, rng) {
-        const items = [];
+      // Campo del calore: macchie organiche che si accendono e crescono con l'intensità.
+      // Lo usano sia i pallini del Calore sia le linee del Rumore.
+      function heatField(effect, W, H, origin, extent, seed, rng) {
         const cx = origin.x * W, cy = origin.y * H;
         const angle = rng() * Math.PI * 2;
         const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -710,7 +712,35 @@
             strength: strength * spread, delay: .16 * hash2D(index, 43, seed)
           };
         }).filter(lobe => lobe.strength > 0);
-        const merging = effect.mergeDots ? smoothMotion((effect.intensity / 100 - 0.32) / 0.68) : 0;
+
+        // Restituisce il calore grezzo (prima della grana), il ritardo di comparsa e la grana.
+        return (x, y) => {
+          const dx = (x - cx) / extent, dy = (y - cy) / extent;
+          const u = dx * cos - dy * sin, v = dx * sin + dy * cos;
+          const warpU = u + (fbm2D(u * 3.2 + 8, v * 3.2, seed) - 0.5) * 0.55;
+          const warpV = v + (fbm2D(u * 3.2, v * 3.2 + 7, seed + 31) - 0.5) * 0.5;
+          const grain = fbm2D(u * 7.2 + 4, v * 7.2 + 9, seed + 17);
+          let heat = 0, delay = 0;
+          for (const lobe of lobes) {
+            const warmth = heatPocketValue(warpU, warpV, lobe);
+            if (warmth > heat) {
+              heat = warmth;
+              delay = lobe.delay;
+            }
+          }
+          return { heat, delay, grain };
+        };
+      }
+
+      function heatMerging(effect) {
+        return effect.mergeDots ? smoothMotion((effect.intensity / 100 - 0.32) / 0.68) : 0;
+      }
+
+      function makeHeatPattern(effect, W, H, origin, step, extent, seed, rng) {
+        const items = [];
+        const cx = origin.x * W, cy = origin.y * H;
+        const field = heatField(effect, W, H, origin, extent, seed, rng);
+        const merging = heatMerging(effect);
         const span = extent * 1.55;
         const minCol = Math.floor((cx - span) / step), maxCol = Math.ceil((cx + span) / step);
         const minRow = Math.floor((cy - span) / step), maxRow = Math.ceil((cy + span) / step);
@@ -719,19 +749,7 @@
           for (let row = minRow; row <= maxRow; row++) {
             for (let col = minCol; col <= maxCol; col++) {
               const x = (col + offset) * step, y = (row + offset) * step;
-              const dx = (x - cx) / extent, dy = (y - cy) / extent;
-              const u = dx * cos - dy * sin, v = dx * sin + dy * cos;
-              const warpU = u + (fbm2D(u * 3.2 + 8, v * 3.2, seed) - 0.5) * 0.55;
-              const warpV = v + (fbm2D(u * 3.2, v * 3.2 + 7, seed + 31) - 0.5) * 0.5;
-              const grain = fbm2D(u * 7.2 + 4, v * 7.2 + 9, seed + 17);
-              let heat = 0, delay = 0;
-              for (const lobe of lobes) {
-                const warmth = heatPocketValue(warpU, warpV, lobe);
-                if (warmth > heat) {
-                  heat = warmth;
-                  delay = lobe.delay;
-                }
-              }
+              let { heat, delay, grain } = field(x, y);
               if (heat <= 0.03) continue;
               heat = clamp(heat + (grain - 0.5) * 0.23, 0, 1);
               if (offset && heat < 0.56) continue;
@@ -748,6 +766,70 @@
           }
         }
         return items;
+      }
+
+      // Rumore: tratteggio di linee dritte e parallele sullo stesso campo del calore.
+      // Dove il campo è forte le linee si ingrossano, come i pallini. A scelta, onde ferme
+      // (concentriche o parallele) ingrossano le linee a fasce.
+      // Fattore di spessore delle onde del rumore: 1 senza onde, altrimenti fasce sottili e spesse.
+      function noiseWave(kind, cx, cy, extent, seed) {
+        if (kind !== 'concentric' && kind !== 'parallel') return () => 1;
+        const bands = 5;
+        const tilt = Math.PI * .11;
+        const ax = Math.cos(tilt), ay = Math.sin(tilt);
+        const origin = noise2D(0, 0, seed + 9);
+        return (x, y) => {
+          const u = (x - cx) / extent, v = (y - cy) / extent;
+          const irregular = noise2D(u * 2.6 + 3, v * 2.6 + 5, seed + 9) - origin;
+          const position = kind === 'concentric'
+            ? Math.hypot(u, v) + .18 * irregular * smoothMotion(Math.hypot(u, v) / .2)
+            : u * ax + v * ay + .22 * irregular;
+          const crest = smoothMotion((Math.sin(position * Math.PI * 2 * bands) + .75) / 1.6);
+          return .4 + 1.05 * crest;
+        };
+      }
+
+      function makeNoiseHatch(effect, W, H, origin, gap, extent, seed, rng) {
+        const lines = [];
+        const cx = origin.x * W, cy = origin.y * H;
+        const field = heatField(effect, W, H, origin, extent, seed, rng);
+        const wave = noiseWave(effect.waves, cx, cy, extent, seed);
+        const angle = -Math.PI / 3;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        const nx = -dy, ny = dx;
+        const span = extent * 1.55;
+        const step = gap * .9;
+        const rows = Math.ceil(span / gap);
+
+        for (let row = -rows; row <= rows; row++) {
+          const ox = cx + nx * row * gap, oy = cy + ny * row * gap;
+          let stops = [];
+          const flush = () => {
+            if (stops.length >= 2) {
+              const first = stops[0], last = stops.at(-1);
+              const length = last.along - first.along;
+              lines.push({
+                x1: ox + dx * first.along, y1: oy + dy * first.along,
+                x2: ox + dx * last.along, y2: oy + dy * last.along,
+                color: effect.color, strokeWidth: gap * Math.max(...stops.map(stop => stop.width)), opacity: 1,
+                order: Math.min(...stops.map(stop => stop.order)),
+                hatch: { gap, stops: stops.map(({ along, width, order }) => ({ t: (along - first.along) / length, width, order })) }
+              });
+            }
+            stops = [];
+          };
+          for (let along = -span; along <= span; along += step) {
+            let { heat, delay, grain } = field(ox + dx * along, oy + dy * along);
+            if (heat <= 0.03) { flush(); continue; }
+            heat = clamp(heat + (grain - 0.5) * 0.23, 0, 1);
+            const fringe = smoothMotion(heat / .55);
+            const core = smoothMotion(heat / .93) ** 1.25;
+            const width = (.12 + .5 * core) * fringe * wave(ox + dx * along, oy + dy * along);
+            stops.push({ along, width, order: clamp((1 - heat) * .79 + delay + (grain - .5) * .19, 0, 1) });
+          }
+          flush();
+        }
+        return lines;
       }
 
       function heatPocketValue(u, v, pocket) {
@@ -1514,45 +1596,16 @@
         }
 
         // ------------------------------------------------------------------
-        // 12. ISOPHONES (Rumore: concentric acoustic rings / vibrating wave bands)
+        // 12. RUMORE: tratteggio di linee che segue la logica del calore (vedi makeNoiseHatch).
         // ------------------------------------------------------------------
         else if (logic === 'diagonal-bands') {
           const focal = focalPoint(.10);
-          const angle = -Math.PI * .19;
-          const dx = Math.cos(angle), dy = Math.sin(angle);
-          const reach = minDim * (.14 + intensity * .15) * .58;
-          const gap = Math.max(1.5, baseUnit * .60);
-          const cx = clamp(focal.x * W, W * .25, W * .75);
-          const cy = clamp(focal.y * H, H * .24, H * .76);
-          const noiseOrigin = noise2D(0, 0, subSeed);
-          const phaseAt = (u, v) => {
-            const x = (u * dx - v * dy) / minDim, y = (u * dy + v * dx) / minDim;
-            const radius = Math.hypot(x, y);
-            const irregular = noise2D(x * 14, y * 14, subSeed) - noiseOrigin;
-            return (radius + .18 * irregular * smoothMotion(radius / .1)) * 55;
+          const inset = minDim * .20;
+          const origin = {
+            x: clamp(focal.x, inset / W, 1 - inset / W),
+            y: clamp(focal.y, inset / H, 1 - inset / H)
           };
-          const rows = Math.max(2, Math.floor(reach * .74 / gap));
-          for (let row = -rows; row <= rows; row++) {
-            if (Math.abs(row) > rows * .45 && hash2D(row, 5, subSeed) < .24) continue;
-            const v = (row + (hash2D(row, 0, subSeed) - .5) * .34) * gap;
-            const position = row / rows;
-            const scatter = hash2D(row, 1, subSeed);
-            const bend = Math.sin(position * 4.5) * .29 + position * .21;
-            const center = reach * (bend + (scatter - .5) * .65);
-            const fraction = .24 + hash2D(row, 2, subSeed) * .83;
-            const length = reach * (1.52 - Math.abs(position) * .56) * fraction;
-            const start = center - length * .5, end = center + length * .5;
-            const level = clamp(.64 + (1 - Math.abs(position)) * .27 + (hash2D(row, 3, subSeed) - .5) * .28, .4, 1);
-            const width = baseUnit * (.18 + .46 * level) * .62;
-            const tip = level * (.57 + hash2D(row, 4, subSeed) * .22);
-            lines.push({
-              x1: cx + start * dx - v * dy, y1: cy + start * dy + v * dx,
-              x2: cx + end * dx - v * dy, y2: cy + end * dy + v * dx,
-              color, strokeWidth: width, opacity: 1, order: 1 - level,
-              acoustic: { start: tip, end: tip * .93, seam: 0, gap: width / (.055 + .63 * level),
-                phases: [phaseAt(start, v), phaseAt(center, v), phaseAt(end, v)] }
-            });
-          }
+          return { items, lines: makeNoiseHatch(effect, W, H, origin, Math.max(2.5, baseUnit * .62), minDim * .60, subSeed, rng) };
         }
 
         else if (logic === 'isophones') {
@@ -2380,51 +2433,32 @@
         ctx.restore();
       }
 
-      function getAcousticHatch(line, progress, time) {
+      function getNoiseHatch(line, progress) {
         if (progress === 0) return;
-        const { start, end, seam, gap, phases } = line.acoustic;
-        const coordinates = [
-          { t: 0, level: start }, { t: 0.5, level: 1 - line.order }, { t: 1, level: end }
-        ];
+        const { gap, stops } = line.hatch;
         const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
-        const length = Math.hypot(dx, dy);
+        const length = Math.hypot(dx, dy) || 1;
         const nx = -dy / length, ny = dx / length;
-        for (const [index, point] of coordinates.entries()) {
-          const reach = 0.73 * (1 - point.level);
-          const zone = smoothMotion((progress - reach) / 0.26);
-          const wave = Math.sin(phases[index] - time * 1.4);
-          const crest = smoothMotion((wave + 0.75) / 1.6);
-          point.halfWidth = gap * (0.055 + point.level * 0.63) * zone * (0.75 + 0.49 * crest) / 2;
-          point.alpha = smoothMotion(zone / 0.5) * (0.79 + 0.21 * crest);
-          const along = (point.t * (length + 2 * seam) - seam) / length;
-          point.x = line.x1 + dx * along;
-          point.y = line.y1 + dy * along;
-        }
-        if (coordinates.every(point => point.alpha <= 0.001)) return;
-
+        // Comparsa come i pallini del calore: prima le zone più calde, poi i bordi.
+        const coordinates = stops.map(({ t, width, order }) => ({
+          x: line.x1 + dx * t, y: line.y1 + dy * t,
+          halfWidth: gap * width * smoothMotion((progress - order * .73) / .26) / 2
+        }));
+        if (coordinates.every(point => point.halfWidth <= 0.01)) return;
         const front = coordinates.map(({ x, y, halfWidth }) => [x + nx * halfWidth, y + ny * halfWidth]);
         const back = coordinates.map(({ x, y, halfWidth }) => [x - nx * halfWidth, y - ny * halfWidth]).reverse();
-        return { coordinates, points: [...front, ...back] };
+        return [...front, ...back];
       }
 
-      function drawAcousticHatch(ctx, line, progress, time) {
-        const hatch = getAcousticHatch(line, progress, time);
-        if (!hatch) return;
-        const { coordinates, points } = hatch;
-        const [first, , last] = coordinates;
-        const gradient = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+      function drawNoiseHatch(ctx, line, progress) {
+        const points = getNoiseHatch(line, progress);
+        if (!points) return;
         ctx.beginPath();
         ctx.moveTo(...points[0]);
         for (const point of points.slice(1)) ctx.lineTo(...point);
-        for (const point of coordinates) {
-          const alpha = Math.round(point.alpha * 255).toString(16).padStart(2, '0');
-          gradient.addColorStop(point.t, line.color + alpha);
-        }
         ctx.closePath();
-        ctx.save();
-        ctx.fillStyle = gradient;
+        ctx.fillStyle = line.color;
         ctx.fill();
-        ctx.restore();
       }
 
       function getConnectorStops(line, time) {
@@ -2500,7 +2534,7 @@
         // La foto di riferimento compare solo nell'anteprima, mai nelle esportazioni.
         if (targetCanvas === canvas) drawReferencePhoto(ctx, W, H);
 
-        const { simulatorMotion, acousticTime, contamination, style } = frame;
+        const { simulatorMotion, contamination, style } = frame;
         if (targetCanvas === canvas) previewFrame = frame;
         if (state.bold.enabled) {
           StudioBold.draw(ctx, getBoldComposition(W, H), { progress, time, motion: simulatorMotion, style });
@@ -2521,8 +2555,8 @@
           // 1. Connector lines (e.g. Tralicci vectors)
           for (let i = 0; i < layer.lines.length; i++) {
             const ln = layer.lines[i];
-            if (acousticTime !== null && ln.acoustic) {
-              drawAcousticHatch(ctx, ln, progress, acousticTime);
+            if (ln.hatch) {
+              drawNoiseHatch(ctx, ln, progress);
               continue;
             }
             const anim = connectorAnimation(ln, W, H, effect, frame);
@@ -2589,13 +2623,7 @@
           state.anim.motionTime += dt * speed;
         }
 
-        if (state.anim.mode === 'effects-preview') {
-          if (hasAnimatedPreview()) {
-            const before = state.anim.previewTime;
-            state.anim.previewTime += dt * speed;
-            needsRender = Math.floor(before * 30) !== Math.floor(state.anim.previewTime * 30);
-          }
-        } else if (state.anim.mode === 'continuous') {
+        if (state.anim.mode === 'continuous') {
           needsRender = true;
         } else if (state.anim.mode === 'in') {
           state.anim.progress = Math.min(1, state.anim.progress + dt / inDur);
@@ -2680,12 +2708,8 @@
         document.getElementById('animStatusLabel').textContent = label;
       }
 
-      function hasAnimatedPreview() {
-        return state.effects.some(effect => effectType(effect) === 'rumore' && state.layers.get(effect.id)?.lines.length);
-      }
-
       function updateEffectsPreviewStatus() {
-        updateAnimStatusUI(hasAnimatedPreview() ? 'ANTEPRIMA' : 'STATICO');
+        updateAnimStatusUI('STATICO');
       }
 
       /* ======================================================================
@@ -2694,7 +2718,7 @@
 
       function buildSVGString(frame = previewFrame ?? animationFrame(state.anim.progress, state.anim.motionTime)) {
         const { width: W, height: H, printSize } = FORMATS[state.format];
-        const { progress, time, simulatorMotion, acousticTime, contamination, style } = frame;
+        const { progress, time, simulatorMotion, contamination, style } = frame;
         const bgInfo = STUDIO_BACKGROUNDS[state.background];
         const r = n => Number(n.toFixed(2));
         const opacity = value => value === 1 ? '' : ` opacity="${value.toFixed(4)}"`;
@@ -2731,15 +2755,9 @@
 
           // Connector lines
           for (const [index, ln] of layer.lines.entries()) {
-            if (acousticTime !== null && ln.acoustic) {
-              const hatch = getAcousticHatch(ln, progress, acousticTime);
-              if (!hatch) continue;
-              const [first, , last] = hatch.coordinates;
-              const stops = hatch.coordinates.map(({ t, alpha }) => ({
-                t, alpha: Math.round(alpha * 255) / 255, color: ln.color
-              }));
-              const fill = gradient(`${effectId}-hatch-${index}`, first, last, stops);
-              parts.push(`    <polygon points="${pointsAttr(hatch.points)}" fill="${fill}"/>`);
+            if (ln.hatch) {
+              const points = getNoiseHatch(ln, progress);
+              if (points) parts.push(`    <polygon points="${pointsAttr(points)}" fill="${ln.color}"/>`);
               continue;
             }
             const anim = connectorAnimation(ln, W, H, eff, frame);
@@ -3300,6 +3318,15 @@
                     <input type="range" min="0" max="100" value="${eff.fieldSpacing}" data-id="${eff.id}" data-parameter="fieldSpacing" class="tech-slider flex-1 min-w-0" />
                     <span class="font-mono-tech text-[10px] w-7 text-right">${eff.fieldSpacing}</span>
                   </label>`}
+                ${eff.waves !== undefined ? `
+                  <label class="flex items-center gap-2">
+                    <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Onde</span>
+                    <select data-id="${eff.id}" data-choice="waves" class="${selectClasses}">
+                      <option value="none" ${eff.waves === 'none' ? 'selected' : ''}>Nessuna</option>
+                      <option value="concentric" ${eff.waves === 'concentric' ? 'selected' : ''}>Concentriche</option>
+                      <option value="parallel" ${eff.waves === 'parallel' ? 'selected' : ''}>Parallele</option>
+                    </select>
+                  </label>` : ''}
                 ${eff.mergeDots !== undefined ? `
                   <label class="flex items-center gap-2 text-[11px] text-[#161616] cursor-pointer">
                     <input type="checkbox" data-choice="mergeDots" data-id="${eff.id}" ${eff.mergeDots ? 'checked' : ''} />
@@ -3818,7 +3845,7 @@
       const VISUAL_PRESETS_KEY = 'nuvola-generativa.parametri.presets.v1';
       const CURRENT_VISUAL_KEY = 'nuvola-generativa.parametri.foglio.v1';
       const EFFECT_PRESET_FIELDS = ['active', 'intensity', 'logic', 'shape', 'brownfield',
-        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots'];
+        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots', 'waves'];
       const MOTION_STYLES = ['simulator', 'param-logic', 'pop-scale', 'plotter-glitch', 'wave'];
 
       function readVisualStorage(key) {
@@ -3895,6 +3922,7 @@
           if (!config.fixedLogic && SPATIAL_LOGICS.some(({ id }) => id === settings.logic)) effect.logic = settings.logic;
           if (config.id === 'pressione-rete' && settings.shape === 'house-fill') effect.shape = 'house-fill';
           if (config.id === 'consumo-suolo' && settings.fieldGrouping === 'multiple') effect.fieldGrouping = 'multiple';
+          if (config.waves !== undefined && ['none', 'concentric', 'parallel'].includes(settings.waves)) effect.waves = settings.waves;
           return effect;
         }
         state.effects = EFFECTS_CONFIG.flatMap(config => {
