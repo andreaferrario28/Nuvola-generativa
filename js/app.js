@@ -102,6 +102,10 @@
           category: 'ambiente',
           color: STUDIO_EFFECT_COLORS.water,
           contamination: 50,
+          rivers: 2,
+          riverWidth: 50,
+          meander: 50,
+          courseSeed: 0,
           shape: 'aquifer-ribbon',
           defaultLogic: 'water-traces',
           fixedLogic: true,
@@ -988,17 +992,11 @@
         }
 
         else if (logic === 'water-traces') {
-          // I due tracciati attraversano il foglio e proseguono oltre i bordi.
-          const courses = [
-            [[-0.28, 0.34], [-0.06, 0.376], [0.17, 0.39], [0.28, 0.51],
-              [0.33, 0.60], [0.46, 0.75], [0.58, 0.77], [0.75, 0.83],
-              [0.87, 0.79], [1.07, 0.81], [1.28, 0.87]],
-            [[0.48, -0.25], [0.54, -0.07], [0.60, 0.09], [0.68, 0.19],
-              [0.76, 0.24], [0.80, 0.38], [0.81, 0.53], [0.85, 0.61],
-              [0.96, 0.70], [1.13, 0.82], [1.29, 0.87]]
-          ];
+          // I corsi d'acqua attraversano il foglio e proseguono oltre i bordi.
+          const courses = makeRiverCourses(effect.rivers ?? 2, (effect.meander ?? 50) / 100,
+            createRNG(subSeed ^ Math.imul((effect.courseSeed ?? 0) + 1, 2654435761)));
           const pitch = baseUnit * 0.42;
-          const width = Math.max(minDim * .019, pitch * 1.35);
+          const width = Math.max(minDim * (.007 + .012 * ((effect.riverWidth ?? 50) / 50) ** 1.6), pitch * 1.2);
           const offsetX = effect.level > 1 ? (freeAnchor.x - .5) * .48 : 0;
           const offsetY = effect.level > 1 ? (freeAnchor.y - .5) * .48 : 0;
           for (const [trace, course] of courses.entries()) {
@@ -1714,30 +1712,46 @@
         };
       }
 
-      function ribbonIntersectsStrip(edges, x, y, width, height) {
-        const midX = x + width / 2;
-        const midY = y + height / 2;
-        let inside = false;
+      // Percorsi casuali dei corsi d'acqua, in coordinate del foglio (0–1), che escono dai bordi.
+      // Scorrono tutti più o meno nella stessa direzione, distribuiti sul foglio.
+      function makeRiverCourses(count, meander, random) {
+        const baseAngle = random() * Math.PI * 2;
+        const amplitude = .03 + meander * .2;
+        return Array.from({ length: count }, (_, index) => {
+          const angle = baseAngle + (random() - .5) * .3;
+          const dx = Math.cos(angle), dy = Math.sin(angle);
+          const center = ((index + .5) / count - .5) * .78 + (random() - .5) * .3 / count;
+          const waves = [1, 2, 3].map(order => ({
+            frequency: (2 + random() * 3) * order, phase: random() * Math.PI * 2, weight: 1 / order
+          }));
+          const nodes = 14;
+          let drift = 0;
+          return Array.from({ length: nodes + 1 }, (_, i) => {
+            const along = -.95 + 1.9 * i / nodes;
+            drift += (random() - .5) * amplitude * .45;
+            const bend = waves.reduce((sum, wave) => sum + Math.sin(along * wave.frequency + wave.phase) * wave.weight, 0) / 1.83;
+            const offset = center + amplitude * bend + drift;
+            return [.5 + dx * along - dy * offset, .5 + dy * along + dx * offset];
+          });
+        });
+      }
+
+      // Parte della striscia orizzontale di un mattoncino che cade dentro il corso d'acqua.
+      function ribbonRowSpans(edges, y) {
+        const crossings = [];
         for (const [a, b] of edges) {
-          if ((a.y > midY) !== (b.y > midY) &&
-            a.x + (b.x - a.x) * (midY - a.y) / (b.y - a.y) > midX) inside = !inside;
-          if (Math.max(a.x, b.x) < x || Math.min(a.x, b.x) > x + width ||
-            Math.max(a.y, b.y) < y || Math.min(a.y, b.y) > y + height) continue;
-          if (a.x === b.x) return true;
-          const t1 = (x - a.x) / (b.x - a.x);
-          const t2 = (x + width - a.x) / (b.x - a.x);
-          const y1 = a.y + (b.y - a.y) * Math.max(0, Math.min(t1, t2));
-          const y2 = a.y + (b.y - a.y) * Math.min(1, Math.max(t1, t2));
-          if (Math.max(y1, y2) >= y && Math.min(y1, y2) <= y + height) return true;
+          if ((a.y > y) !== (b.y > y)) crossings.push(a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y));
         }
-        return inside;
+        crossings.sort((p, q) => p - q);
+        const spans = [];
+        for (let i = 0; i + 1 < crossings.length; i += 2) spans.push([crossings[i], crossings[i + 1]]);
+        return spans;
       }
 
       function createAquiferRibbon(upper, lower, pitch, W, H) {
         const points = upper.concat(lower.slice().reverse());
         const bounds = getPointBounds(points);
         const f = value => Number(value.toFixed(2));
-        const outline = points.map((point, i) => `${i ? 'L' : 'M'}${f(point.x)} ${f(point.y)}`).join('') + 'Z';
         const centers = upper.map((u, i) => ({ x: (u.x + lower[i].x) / 2, y: (u.y + lower[i].y) / 2 }));
         const distances = [0];
         let first = Infinity, last = -Infinity;
@@ -1752,7 +1766,7 @@
           first = 0;
           last = distances.at(-1);
         }
-        function reachAt(x, y) {
+        function nearestCenter(x, y) {
           let nearest = 0, minimum = Infinity;
           for (const [i, point] of centers.entries()) {
             const squared = (point.x - x) ** 2 + (point.y - y) ** 2;
@@ -1761,8 +1775,11 @@
               nearest = i;
             }
           }
-          return clamp((distances[nearest] - first) / (last - first), 0, 1);
+          return nearest;
         }
+        const reachAt = (x, y) => clamp((distances[nearestCenter(x, y)] - first) / (last - first), 0, 1);
+        // Posizione lungo tutto il percorso (0–1): serve a far scorrere l'acqua senza maschera.
+        const alongAt = (x, y) => distances[nearestCenter(x, y)] / distances.at(-1);
         const block = pitch * 5.1;
         const strips = [];
         const edges = points.map((point, i) => [point, points[(i + 1) % points.length]]);
@@ -1774,17 +1791,26 @@
           if (!rowEdges.length) continue;
           const left = Math.min(...rowEdges.map(([a, b]) => Math.min(a.x, b.x)));
           const right = Math.max(...rowEdges.map(([a, b]) => Math.max(a.x, b.x)));
+          // Niente maschera: i mattoncini vengono tagliati sul bordo del fiume con una piccola
+          // sporgenza casuale, così il bordo è appena frastagliato ma la forma resta pulita.
+          const spans = ribbonRowSpans(rowEdges, y + height / 2);
           for (let col = Math.floor((left - shift) / block); col * block + shift < right; col++) {
-            const x = col * block + shift;
-            const width = block * 0.88;
-            if (!ribbonIntersectsStrip(rowEdges, x, y, width, height)) continue;
-            strips.push({
-              reach: reachAt(x + width / 2, y + height / 2), x, y, width, height,
-              d: `M${f(x)} ${f(y)}H${f(x + width)}V${f(y + height)}H${f(x)}Z`
-            });
+            const brickX = col * block + shift;
+            const brickWidth = block * 0.88;
+            for (const [from, to] of spans) {
+              const outLeft = (hash2D(row, col, 11) - .35) * pitch * .9;
+              const outRight = (hash2D(row, col, 23) - .35) * pitch * .9;
+              const x = Math.max(brickX, from - outLeft);
+              const width = Math.min(brickX + brickWidth, to + outRight) - x;
+              if (width < pitch * .6) continue;
+              strips.push({
+                reach: reachAt(x + width / 2, y + height / 2), along: alongAt(x + width / 2, y + height / 2), x, y, width, height,
+                d: `M${f(x)} ${f(y)}H${f(x + width)}V${f(y + height)}H${f(x)}Z`
+              });
+            }
           }
         }
-        return { outline, clip: new Path2D(outline), strips, upper, lower, distances };
+        return { strips };
       }
 
       function positionLayer(source, position, W, H) {
@@ -2062,40 +2088,21 @@
 
       const canvas = document.getElementById('identityCanvas');
 
+      // La falda passa dall'acqua sporca a quella pulita con una breve sfumatura; nessun'altra variazione.
       const AQUIFER_COLOR_STEPS = 12;
-      const AQUIFER_FLOW_STEPS = 8;
       const aquiferChannels = [STUDIO_EFFECT_COLORS.water, STUDIO_EFFECT_COLORS.contaminatedWater]
         .map(hex => [1, 3, 5].map(index => Number.parseInt(hex.slice(index, index + 2), 16)));
-      const AQUIFER_COLORS = Array.from({ length: AQUIFER_COLOR_STEPS + 1 }, (_, index) =>
-        Array.from({ length: AQUIFER_FLOW_STEPS + 1 }, (_, shade) => {
-          const color = aquiferChannels[0].map((value, channel) => {
-            const mixed = value + (aquiferChannels[1][channel] - value) * index / AQUIFER_COLOR_STEPS;
-            return Math.round(mixed * (1 - .24 * shade / AQUIFER_FLOW_STEPS));
-          });
-          return `rgb(${color.join(',')})`;
-        })
-      );
+      const AQUIFER_COLORS = Array.from({ length: AQUIFER_COLOR_STEPS + 1 }, (_, index) => {
+        const color = aquiferChannels[0].map((value, channel) =>
+          Math.round(value + (aquiferChannels[1][channel] - value) * index / AQUIFER_COLOR_STEPS));
+        return `rgb(${color.join(',')})`;
+      });
 
-      function aquiferColor(reach, contamination, time, trace) {
+      function aquiferColor(reach, contamination) {
         const strength = contamination / 100;
         const dirt = strength <= 0 ? 0 : strength >= 1 ? 1
           : smoothMotion((strength - reach + .045) / .09);
-        const phase = reach * 2.5 - time * .51 + trace;
-        const peak = time === null ? 0 : 1 - Math.abs((phase - Math.floor(phase)) * 2 - 1);
-        const shade = smoothMotion((peak - .43) / .56);
-        return AQUIFER_COLORS[Math.round(dirt * AQUIFER_COLOR_STEPS)][Math.round(shade * AQUIFER_FLOW_STEPS)];
-      }
-
-      function getAquiferFront({ upper, lower, distances }, flow) {
-        const distance = flow * distances.at(-1);
-        const end = distances.findIndex(value => value >= distance);
-        const last = end - 1;
-        const fraction = (distance - distances[last]) / (distances[end] - distances[last]);
-        const tip = bank => ({
-          x: bank[last].x + (bank[end].x - bank[last].x) * fraction,
-          y: bank[last].y + (bank[end].y - bank[last].y) * fraction
-        });
-        return [...upper.slice(0, end), tip(upper), tip(lower), ...lower.slice(0, end).reverse()];
+        return AQUIFER_COLORS[Math.round(dirt * AQUIFER_COLOR_STEPS)];
       }
 
       function aquiferFlow(item, progress) {
@@ -2103,25 +2110,15 @@
         return clamp((progress - delay) / (1 - delay), 0, 1);
       }
 
-      function drawAquiferSimulator(ctx, item, progress, contamination, time) {
+      function drawAquiferSimulator(ctx, item, progress, contamination) {
         const flow = aquiferFlow(item, progress);
         if (!flow) return;
         ctx.save();
         ctx.translate(item.x, item.y);
         if (item.rot) ctx.rotate(item.rot);
-        if (flow >= 1) {
-          ctx.clip(item.ribbon.clip);
-        } else {
-          const [first, ...rest] = getAquiferFront(item.ribbon, flow);
-          ctx.beginPath();
-          ctx.moveTo(first.x, first.y);
-          for (const { x, y } of rest) ctx.lineTo(x, y);
-          ctx.closePath();
-          ctx.clip();
-        }
-        ctx.globalAlpha = .95;
         for (const strip of item.ribbon.strips) {
-          ctx.fillStyle = aquiferColor(strip.reach, contamination, time, item.order);
+          if (strip.along > flow) continue;
+          ctx.fillStyle = aquiferColor(strip.reach, contamination);
           ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
         }
         ctx.restore();
@@ -2580,7 +2577,7 @@
           for (let i = 0; i < layer.items.length; i++) {
             const item = layer.items[i];
             if (item.ribbon) {
-              drawAquiferSimulator(ctx, item, progress, contamination.get(effectId) ?? effect.contamination, simulatorMotion ? time : null);
+              drawAquiferSimulator(ctx, item, progress, contamination.get(effectId) ?? effect.contamination);
               continue;
             }
             const anim = computeItemAnim(item, progress, W, H, effect, time, simulatorMotion, style);
@@ -2773,25 +2770,20 @@
           }
 
           // Micro-geometries
-          for (const [itemIndex, item] of layer.items.entries()) {
+          for (const item of layer.items) {
             const s = item.size;
             const rotDeg = item.rot ? r(item.rot * 180 / Math.PI) : 0;
             if (item.ribbon) {
               const flow = aquiferFlow(item, progress);
               if (!flow) continue;
-              const ribbon = item.ribbon;
-              const clipId = `${effectId}-ribbon-${itemIndex}`;
-              const outline = flow >= 1 ? ribbon.outline
-                : `M${pointsAttr(getAquiferFront(ribbon, flow).map(({ x, y }) => [x, y]))}Z`;
-              parts.push(`    <defs><clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs>`);
-              parts.push(`    <g transform="translate(${r(item.x)},${r(item.y)}) rotate(${rotDeg})" clip-path="url(#${clipId})">`);
+              parts.push(`    <g transform="translate(${r(item.x)},${r(item.y)}) rotate(${rotDeg})">`);
               const bands = new Map();
-              for (const strip of ribbon.strips) {
-                const color = aquiferColor(strip.reach, contamination.get(effectId) ?? eff.contamination,
-                  simulatorMotion ? time : null, item.order);
+              for (const strip of item.ribbon.strips) {
+                if (strip.along > flow) continue;
+                const color = aquiferColor(strip.reach, contamination.get(effectId) ?? eff.contamination);
                 bands.set(color, (bands.get(color) ?? '') + strip.d);
               }
-              for (const [color, d] of bands) parts.push(`      <path d="${d}" fill="${color}" opacity=".95"/>`);
+              for (const [color, d] of bands) parts.push(`      <path d="${d}" fill="${color}"/>`);
               parts.push('    </g>');
               continue;
             }
@@ -3318,6 +3310,17 @@
                     <input type="range" min="0" max="100" value="${eff.fieldSpacing}" data-id="${eff.id}" data-parameter="fieldSpacing" class="tech-slider flex-1 min-w-0" />
                     <span class="font-mono-tech text-[10px] w-7 text-right">${eff.fieldSpacing}</span>
                   </label>`}
+                ${eff.rivers === undefined ? '' : [
+                  ['rivers', "Corsi d'acqua", 1, 5],
+                  ['riverWidth', 'Spessore', 0, 100],
+                  ['meander', 'Curve', 0, 100]
+                ].map(([parameter, label, min, max]) => `
+                  <label class="flex items-center gap-2">
+                    <span class="font-mono-tech text-[9px] uppercase text-[#666662] w-20 shrink-0">${label}</span>
+                    <input type="range" min="${min}" max="${max}" step="1" value="${eff[parameter]}" data-id="${eff.id}" data-parameter="${parameter}" class="tech-slider flex-1 min-w-0" />
+                    <span class="font-mono-tech text-[10px] w-7 text-right">${eff[parameter]}</span>
+                  </label>`).join('') + `
+                  <button type="button" class="layout-button" data-new-course="${eff.id}">Nuovo percorso</button>`}
                 ${eff.waves !== undefined ? `
                   <label class="flex items-center gap-2">
                     <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Onde</span>
@@ -3382,6 +3385,13 @@
           });
         }
 
+        for (const button of container.querySelectorAll('[data-new-course]')) {
+          button.addEventListener('click', () => {
+            const effect = state.effects.find(({ id }) => id === button.dataset.newCourse);
+            effect.courseSeed = Math.floor(Math.random() * 0x100000000);
+            rebuildGeometry(effect.category);
+          });
+        }
         for (const button of container.querySelectorAll('[data-add-level]')) {
           button.addEventListener('click', () => addEffectLevel(button.dataset.addLevel));
         }
@@ -3845,7 +3855,8 @@
       const VISUAL_PRESETS_KEY = 'nuvola-generativa.parametri.presets.v1';
       const CURRENT_VISUAL_KEY = 'nuvola-generativa.parametri.foglio.v1';
       const EFFECT_PRESET_FIELDS = ['active', 'intensity', 'logic', 'shape', 'brownfield',
-        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots', 'waves'];
+        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots', 'waves',
+        'rivers', 'riverWidth', 'meander', 'courseSeed'];
       const MOTION_STYLES = ['simulator', 'param-logic', 'pop-scale', 'plotter-glitch', 'wave'];
 
       function readVisualStorage(key) {
@@ -3913,9 +3924,11 @@
           const effect = { ...config, logic: config.defaultLogic };
           if (!settings) return effect;
           if (level > 1) Object.assign(effect, { id: settings.id, type: config.id, level });
-          for (const key of ['intensity', 'brownfield', 'fieldSpacing', 'contamination']) {
+          for (const key of ['intensity', 'brownfield', 'fieldSpacing', 'contamination', 'riverWidth', 'meander']) {
             if (config[key] !== undefined) effect[key] = presetNumber(settings[key], config[key], 0, key === 'intensity' ? 200 : 100);
           }
+          if (config.rivers !== undefined) effect.rivers = Math.round(presetNumber(settings.rivers, config.rivers, 1, 5));
+          if (config.courseSeed !== undefined) effect.courseSeed = Math.round(presetNumber(settings.courseSeed, 0, 0, 0xFFFFFFFF));
           for (const key of ['active', 'mergeDots']) {
             if (typeof config[key] === 'boolean' && typeof settings[key] === 'boolean') effect[key] = settings[key];
           }

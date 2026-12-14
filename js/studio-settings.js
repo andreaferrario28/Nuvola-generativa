@@ -15,7 +15,7 @@ const STUDIO_EFFECT_COLORS = {
   soil: '#61C37B',
   brownfield: '#653D3F',
   flora: '#008F50',
-  water: '#26BFC2',
+  water: '#2CC6C6',
   contaminatedWater: '#7A400F',
   pylons: '#E2FF18',
   pylonCenter: '#FAE035',
