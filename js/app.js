@@ -52,7 +52,7 @@
           maxDots: 81,
           active: false,
           intensity: 55,
-          iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="currentColor" stroke-width="2.6"/>'
+          iconSvg: '<circle cx="8" cy="8" r="5" fill="#fff" stroke="currentColor" stroke-width="1.3"/>'
         },
 
         {
@@ -64,6 +64,7 @@
           defaultLogic: 'community-scatter',
           fixedLogic: true,
           active: false,
+          quantity: 196,
           intensity: 95,
           iconSvg: '<circle cx="4" cy="8" r="2.6" fill="currentColor"/><path d="M11 3L12.2 6.4L16 7L13.1 9.2L13.8 13L11 10.8L8.2 13L8.9 9.2L6 7L9.8 6.4Z" fill="currentColor"/>'
         },
@@ -170,7 +171,6 @@
           color: STUDIO_EFFECT_COLORS.noise,
           defaultLogic: 'diagonal-bands',
           fixedLogic: true,
-          waves: 'none',
           active: false,
           intensity: 62,
           iconSvg: '<path d="M1 8L11 2M2 12L14 5M5 14L15 8" stroke="currentColor"/><path d="M4 11L10 7M8 13L15 8.8" stroke="currentColor" stroke-width="2.4"/>'
@@ -246,7 +246,7 @@
       };
       const LOGO_PATHS = CLOUD_EDITION_LOGO.paths.map(path => new Path2D(path));
       const HALFTONE_RADIUS_RATIO = 0.52;
-      const JOB_STROKE_RATIO = 0.28;
+      const JOB_STROKE_RATIO = 0.14;
       const JOB_RADIUS_RATIO = (1 - JOB_STROKE_RATIO) / 2;
       const FLORA_RADIUS_RATIO = 0.49;
 
@@ -275,12 +275,10 @@
             column: 1, row: 5, vertical: 'bottom', align: 'left' }]
         },
         effects: EFFECTS_CONFIG.map(e => ({
-          ...e, logic: e.defaultLogic
+          ...e, logic: e.defaultLogic, scale: 1, zIndex: 0
         })),
         layers: new Map(),
         move: { enabled: false, positions: new Map() },
-        // Take bold: poster massimalista con le microgeometrie, alternativo agli effetti.
-        bold: { enabled: false, seed: 0, variant: 'auto', palette: 'auto', density: 60, reserve: true, ink: true },
         // Motion engine
         anim: {
           mode: 'effects-preview',     // 'effects-preview' | 'static' | 'in' | 'out' | 'loop' | 'continuous' | 'continuous-paused'
@@ -649,15 +647,12 @@
       }
 
       function makeCommunity(effect, W, H, unit, anchor, rng) {
-        const level = effectLevel(effect.intensity);
-        const count = Math.round(scenarioValue([140, 170, 230, 320], level));
-        const worried = scenarioValue([0, .18, .45, .92], level);
-        const amplitude = scenarioValue([0, .35, .55, .94], level);
+        const intensity = effectLevel(effect.intensity) / 3;
         const phase = rng() * Math.PI * 2;
         const cx = clamp(anchor.x, .37, .63), cy = clamp(anchor.y, .34, .66);
         const minDistanceSquared = (unit * 1.15) ** 2;
         const items = [];
-        while (items.length < count) {
+        while (items.length < effect.quantity) {
           let x, y, radius;
           for (let attempt = 0; attempt < 8; attempt++) {
             const angle = rng() * Math.PI * 2;
@@ -671,25 +666,27 @@
           items.push({
             shape: effect.shape, color: effect.color, size: unit * (.72 + rng() * .25),
             x, y, rot: rng() * Math.PI * 2,
-            spike: amplitude * smoothMotion((worried - rng()) / .16),
+            spike: intensity,
             order: clamp(radius, 0, 1)
           });
         }
         return items;
       }
 
-      const COMMUNITY_ANGLES = Array.from({ length: 70 }, (_, i) => {
-        const turn = i / 70;
-        const point = n => 1 - Math.abs((turn * n % 1) * 2 - 1);
-        return { x: Math.cos(turn * Math.PI * 2), y: Math.sin(turn * Math.PI * 2), five: point(5), seven: point(7) };
-      });
+      const COMMUNITY_ANGLES = Array.from({ length: 60 }, (_, i) => i * Math.PI / 30);
 
-      function communityOutline(size, spike) {
-        const many = smoothMotion((spike - .6) / .4);
-        return COMMUNITY_ANGLES.map(({ x, y, five, seven }) => {
-          const star = five + (seven - five) * many;
-          const radius = size * .5 * (1 + spike * (.82 + .5 * star * star - 1));
-          return [x * radius, y * radius];
+      function communityOutline(size, intensity) {
+        const pentagon = Math.min(1, intensity * 2);
+        const star = Math.max(0, intensity * 2 - 1);
+        const sector = Math.PI / 5;
+        const inner = Math.cos(sector) * (1 - .5 * star);
+        return COMMUNITY_ANGLES.map(angle => {
+          const phase = angle % (2 * sector);
+          const edge = Math.min(phase, 2 * sector - phase);
+          const polygonRadius = inner * Math.sin(sector) /
+            (inner * Math.sin(sector - edge) + Math.sin(edge));
+          const radius = size * .5 * (1 + pentagon * (polygonRadius - 1));
+          return [Math.cos(angle) * radius, Math.sin(angle) * radius];
         });
       }
 
@@ -772,32 +769,18 @@
         return items;
       }
 
-      // Rumore: tratteggio di linee dritte e parallele sullo stesso campo del calore.
-      // Dove il campo è forte le linee si ingrossano, come i pallini. A scelta, onde ferme
-      // (concentriche o parallele) ingrossano le linee a fasce.
-      // Fattore di spessore delle onde del rumore: 1 senza onde, altrimenti fasce sottili e spesse.
-      function noiseWave(kind, cx, cy, extent, seed) {
-        if (kind !== 'concentric' && kind !== 'parallel') return () => 1;
-        const bands = 5;
-        const tilt = Math.PI * .11;
-        const ax = Math.cos(tilt), ay = Math.sin(tilt);
-        const origin = noise2D(0, 0, seed + 9);
-        return (x, y) => {
-          const u = (x - cx) / extent, v = (y - cy) / extent;
-          const irregular = noise2D(u * 2.6 + 3, v * 2.6 + 5, seed + 9) - origin;
-          const position = kind === 'concentric'
-            ? Math.hypot(u, v) + .18 * irregular * smoothMotion(Math.hypot(u, v) / .2)
-            : u * ax + v * ay + .22 * irregular;
-          const crest = smoothMotion((Math.sin(position * Math.PI * 2 * bands) + .75) / 1.6);
-          return .4 + 1.05 * crest;
-        };
+      // Il fronte del simulatore si propaga dal centro e modula lo spessore delle linee.
+      function noiseWavePhase(u, v, seed, centerNoise) {
+        const radius = Math.hypot(u, v);
+        const irregular = noise2D(u * 14, v * 14, seed) - centerNoise;
+        return (radius + .18 * irregular * smoothMotion(radius / .1)) * 55;
       }
 
       function makeNoiseHatch(effect, W, H, origin, gap, extent, seed, rng) {
         const lines = [];
         const cx = origin.x * W, cy = origin.y * H;
         const field = heatField(effect, W, H, origin, extent, seed, rng);
-        const wave = noiseWave(effect.waves, cx, cy, extent, seed);
+        const centerNoise = noise2D(0, 0, seed);
         const angle = -Math.PI / 3;
         const dx = Math.cos(angle), dy = Math.sin(angle);
         const nx = -dy, ny = dx;
@@ -817,7 +800,7 @@
                 x2: ox + dx * last.along, y2: oy + dy * last.along,
                 color: effect.color, strokeWidth: gap * Math.max(...stops.map(stop => stop.width)), opacity: 1,
                 order: Math.min(...stops.map(stop => stop.order)),
-                hatch: { gap, stops: stops.map(({ along, width, order }) => ({ t: (along - first.along) / length, width, order })) }
+                hatch: { gap, stops: stops.map(({ along, width, order, phase }) => ({ t: (along - first.along) / length, width, order, phase })) }
               });
             }
             stops = [];
@@ -828,8 +811,9 @@
             heat = clamp(heat + (grain - 0.5) * 0.23, 0, 1);
             const fringe = smoothMotion(heat / .55);
             const core = smoothMotion(heat / .93) ** 1.25;
-            const width = (.12 + .5 * core) * fringe * wave(ox + dx * along, oy + dy * along);
-            stops.push({ along, width, order: clamp((1 - heat) * .79 + delay + (grain - .5) * .19, 0, 1) });
+            const width = (.12 + .5 * core) * fringe;
+            const phase = noiseWavePhase((ox + dx * along - cx) / W, (oy + dy * along - cy) / H, seed, centerNoise);
+            stops.push({ along, width, phase, order: clamp((1 - heat) * .79 + delay + (grain - .5) * .19, 0, 1) });
           }
           flush();
         }
@@ -863,7 +847,7 @@
       function generateEffectLayer(effect, W, H, effectIndex) {
         const items = [];
         const lines = [];
-        const strength = (effect.intensity ?? 60) / 100;
+        const strength = (effect.quantity ?? effect.intensity ?? 60) / 100;
         if (!effect.active || (strength === 0 && effect.logic !== 'settlements')) {
           return { items, lines };
         }
@@ -874,7 +858,7 @@
         const subSeed = (state.variation * 31 + (effectIndex + 1) * 7919) >>> 0;
         const rng = createRNG(subSeed);
         const minDim = Math.min(W, H);
-        const baseUnit = (minDim / 90) * state.categoryScales[effect.category];
+        const baseUnit = (minDim / 90) * state.categoryScales[effect.category] * effect.scale;
         const logic = effect.logic;
         const color = getEffectColor(effect);
         const freeAnchor = getFreeAnchor(effectIndex);
@@ -1890,7 +1874,7 @@
         const { width: W, height: H } = FORMATS[state.format];
         state.layers.clear();
         let total = 0;
-        for (const { id } of effectsInRenderOrder()) {
+        for (const { id } of effectsInRenderOrder().sort((a, b) => a.zIndex - b.zIndex)) {
           const source = generatedLayers.get(id);
           if (!source) continue;
           const layer = positionLayer(source, state.move.positions.get(id), W, H);
@@ -1898,10 +1882,6 @@
           total += layer.items.length + layer.lines.length;
         }
 
-        if (state.bold.enabled) {
-          const { width: W, height: H } = FORMATS[state.format];
-          total = getBoldComposition(W, H).count;
-        }
         document.getElementById('particleCountBadge').textContent = `${total} geometrie`;
         if (state.anim.mode === 'effects-preview') updateEffectsPreviewStatus();
         renderCanvas(state.anim.progress);
@@ -2310,7 +2290,7 @@
           const origin = textOrigin(block, grid, textLines.length, col, row);
           return textLines.map((text, i) => ({
             text, x: origin.x, y: origin.y + i * block.size * 1.1,
-            font: block.font, size: block.size, align: block.align ?? 'left', color: typographyColor()
+            font: block.font, size: block.size, align: block.align ?? 'left', color: state.typography.color
           }));
         });
         return { logo, lines };
@@ -2417,7 +2397,7 @@
           ctx.translate(x, y);
           ctx.scale(scale, scale);
           ctx.translate(-CLOUD_EDITION_LOGO.minX, -CLOUD_EDITION_LOGO.minY);
-          ctx.fillStyle = typographyColor();
+          ctx.fillStyle = state.typography.color;
           for (const path of LOGO_PATHS) ctx.fill(path);
           ctx.restore();
         }
@@ -2430,25 +2410,29 @@
         ctx.restore();
       }
 
-      function getNoiseHatch(line, progress) {
+      function getNoiseHatch(line, progress, time) {
         if (progress === 0) return;
         const { gap, stops } = line.hatch;
         const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
         const length = Math.hypot(dx, dy) || 1;
         const nx = -dy / length, ny = dx / length;
         // Comparsa come i pallini del calore: prima le zone più calde, poi i bordi.
-        const coordinates = stops.map(({ t, width, order }) => ({
-          x: line.x1 + dx * t, y: line.y1 + dy * t,
-          halfWidth: gap * width * smoothMotion((progress - order * .73) / .26) / 2
-        }));
+        const coordinates = stops.map(({ t, width, order, phase }) => {
+          const wave = Math.sin(phase - time * 3.2);
+          const pulse = .65 + .67 * smoothMotion((wave + .75) / 1.6);
+          return {
+            x: line.x1 + dx * t, y: line.y1 + dy * t,
+            halfWidth: gap * width * pulse * smoothMotion((progress - order * .73) / .26) / 2
+          };
+        });
         if (coordinates.every(point => point.halfWidth <= 0.01)) return;
         const front = coordinates.map(({ x, y, halfWidth }) => [x + nx * halfWidth, y + ny * halfWidth]);
         const back = coordinates.map(({ x, y, halfWidth }) => [x - nx * halfWidth, y - ny * halfWidth]).reverse();
         return [...front, ...back];
       }
 
-      function drawNoiseHatch(ctx, line, progress) {
-        const points = getNoiseHatch(line, progress);
+      function drawNoiseHatch(ctx, line, progress, time) {
+        const points = getNoiseHatch(line, progress, time);
         if (!points) return;
         ctx.beginPath();
         ctx.moveTo(...points[0]);
@@ -2533,11 +2517,6 @@
 
         const { simulatorMotion, contamination, style } = frame;
         if (targetCanvas === canvas) previewFrame = frame;
-        if (state.bold.enabled) {
-          StudioBold.draw(ctx, getBoldComposition(W, H), { progress, time, motion: simulatorMotion, style });
-          drawTypographyCanvas(ctx, getTypographyArtwork(W, H), progress);
-          return;
-        }
         // Draw all active layers
         state.layers.forEach((layer, effectId) => {
           if (effectIds && !effectIds.has(effectId)) return;
@@ -2553,7 +2532,7 @@
           for (let i = 0; i < layer.lines.length; i++) {
             const ln = layer.lines[i];
             if (ln.hatch) {
-              drawNoiseHatch(ctx, ln, progress);
+              drawNoiseHatch(ctx, ln, progress, frame.acousticTime ?? time);
               continue;
             }
             const anim = connectorAnimation(ln, W, H, effect, frame);
@@ -2597,6 +2576,11 @@
       const INTRO_SECONDS = 1.8;
       const OUTRO_SECONDS = 1.5;
 
+      function hasNoiseHatch(effectIds) {
+        return state.effects.some(effect => effectType(effect) === 'rumore' &&
+          (!effectIds || effectIds.has(effect.id)) && state.layers.get(effect.id)?.lines.length);
+      }
+
       function animTick(now) {
         if (!state.anim.lastTime) state.anim.lastTime = now;
         const dt = Math.min(0.05, (now - state.anim.lastTime) / 1000);
@@ -2614,13 +2598,18 @@
 
         let needsRender = false;
         const simulatorMotion = usesSimulatorMotion();
-        if (simulatorMotion && state.anim.mode !== 'static' && state.anim.mode !== 'continuous-paused'
+        const noiseMotion = hasNoiseHatch();
+        if ((simulatorMotion || noiseMotion) && state.anim.mode !== 'static' && state.anim.mode !== 'continuous-paused'
           && state.anim.mode !== 'effects-preview'
           && (state.anim.mode !== 'loop' || state.anim.phase !== 'pause')) {
           state.anim.motionTime += dt * speed;
         }
 
-        if (state.anim.mode === 'continuous') {
+        if (state.anim.mode === 'effects-preview' && noiseMotion) {
+          const before = state.anim.previewTime;
+          state.anim.previewTime += dt * speed;
+          needsRender = Math.floor(before * 30) !== Math.floor(state.anim.previewTime * 30);
+        } else if (state.anim.mode === 'continuous') {
           needsRender = true;
         } else if (state.anim.mode === 'in') {
           state.anim.progress = Math.min(1, state.anim.progress + dt / inDur);
@@ -2648,7 +2637,7 @@
             }
           } else if (state.anim.phase === 'hold') {
             state.anim.phaseTimer += dt;
-            needsRender = simulatorMotion;
+            needsRender = simulatorMotion || noiseMotion;
             if (state.anim.phaseTimer >= holdDur) {
               state.anim.phase = 'out';
               updateAnimStatusUI('USCITA');
@@ -2739,10 +2728,7 @@
           parts.push(`  <g id="background"><rect width="${W}" height="${H}" fill="${bgInfo.hex}"/></g>`);
         }
 
-        if (state.bold.enabled) {
-          parts.push(StudioBold.svg(getBoldComposition(W, H), { progress, time, motion: simulatorMotion, style }));
-        }
-        if (!state.bold.enabled) state.layers.forEach((layer, effectId) => {
+        state.layers.forEach((layer, effectId) => {
           const eff = state.effects.find(e => e.id === effectId);
           if (layer.items.length === 0 && layer.lines.length === 0) return;
           const groupStart = parts.length;
@@ -2753,7 +2739,7 @@
           // Connector lines
           for (const [index, ln] of layer.lines.entries()) {
             if (ln.hatch) {
-              const points = getNoiseHatch(ln, progress);
+              const points = getNoiseHatch(ln, progress, frame.acousticTime ?? time);
               if (points) parts.push(`    <polygon points="${pointsAttr(points)}" fill="${ln.color}"/>`);
               continue;
             }
@@ -2888,7 +2874,7 @@
           parts.push('  <g id="typography-overlay">');
           if (artwork.logo) {
             const { x, y, scale } = artwork.logo;
-            parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${typographyColor()}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)}) translate(${-CLOUD_EDITION_LOGO.minX} ${-CLOUD_EDITION_LOGO.minY})">`);
+            parts.push(`    <g id="poster-logo" role="img" aria-label="The Clouded Issue" fill="${state.typography.color}" transform="translate(${r(x)} ${r(y)}) scale(${scale.toFixed(6)}) translate(${-CLOUD_EDITION_LOGO.minX} ${-CLOUD_EDITION_LOGO.minY})">`);
             for (const path of CLOUD_EDITION_LOGO.paths) parts.push(`      <path d="${path}"${opacity(typographyAlpha)}/>`);
             parts.push('    </g>');
           }
@@ -3090,9 +3076,10 @@
         const initial = previewFrame ?? animationFrame(state.anim.progress, state.anim.motionTime);
         const selectedEffect = loop ? '' : document.getElementById('videoEffects').value;
         const activeIds = loop ? [] : getVideoEffectIds();
-        const effectIds = loop || state.bold.enabled ? undefined
+        const effectIds = loop ? undefined
           : new Set(selectedEffect ? activeIds.filter(id => id === selectedEffect) : activeIds);
         if (effectIds?.size === 0) return;
+        const noiseMotion = hasNoiseHatch(effectIds);
         const duration = kind === 'in' ? INTRO_SECONDS : OUTRO_SECONDS;
         const speed = state.anim.speed;
         const sequence = kind === 'sequence' ? getVideoSequence() : null;
@@ -3131,7 +3118,7 @@
                 : studioTransitionFrame(index, motionFrames, kind, initial, duration, speed);
             if (!loop && !segments && index === holdStart + STUDIO_TRANSITION_HOLD_FRAMES - 1) {
               frames.push(frames[holdStart]);
-            } else if (!frame.simulatorMotion && frame.acousticTime === null && frame.progress === previousProgress) {
+            } else if (!noiseMotion && !frame.simulatorMotion && frame.acousticTime === null && frame.progress === previousProgress) {
               frames.push(frames.at(-1));
             } else {
               renderCanvas(frame.progress, output, [width, height], background, frame.time, frame, effectIds);
@@ -3148,7 +3135,7 @@
           const sequenceName = sequence && [
             sequence.in && 'in', sequence.motion && `movimento-${seconds}s`, sequence.out && 'out'
           ].filter(Boolean).join('-');
-          const name = loop ? 'loop-10s' : `${state.bold.enabled ? 'take-bold' : selectedEffect || 'tutti-gli-effetti'}-${sequenceName || kind}`;
+          const name = loop ? 'loop-10s' : `${selectedEffect || 'tutti-gli-effetti'}-${sequenceName || kind}`;
           downloadBlob(movie, `the-clouded-issue-${name}.${format}`);
           const label = loop ? 'Loop di 10 s' : sequence ? 'Sequenza' : kind.toUpperCase();
           showToast(`${label} esportat${sequence ? 'a' : 'o'} in ${format.toUpperCase()}`);
@@ -3235,7 +3222,7 @@
               ? 'Numero di pallini'
               : type === 'tralicci' ? 'Numero di ramificazioni'
                 : type === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
-                : type === 'comunita' ? 'Numero di persone e trasformazione dei pallini in stelle'
+                : type === 'comunita' ? 'Trasformazione da cerchi a pentagoni e stelle'
                 : type === 'pressione-rete' ? 'Più intensità, meno case visibili'
                 : 'Ampiezza e dispersione sul foglio';
             let optionsControl = '';
@@ -3295,6 +3282,22 @@
                   <input type="range" min="0" max="200" value="${eff.intensity}" data-id="${eff.id}" data-parameter="intensity" title="${intensityHint}" class="tech-slider eff-intensity flex-1 min-w-0" />
                   <span class="font-mono-tech text-[10px] text-[#161616] w-7 text-right eff-int-val">${eff.intensity}</span>
                 </label>`}
+                <label class="flex items-center gap-2">
+                  <span class="font-mono-tech text-[9px] uppercase w-20 shrink-0">Scala effetto</span>
+                  <input type="range" min="0.5" max="${MAX_CATEGORY_SCALE}" step="0.05" value="${eff.scale}" data-id="${eff.id}" data-parameter="scale" class="tech-slider flex-1 min-w-0" />
+                  <output class="font-mono-tech text-[10px] w-10 text-right">${parameterReadout('scale', eff.scale)}</output>
+                </label>
+                <label class="flex items-center gap-2">
+                  <span class="font-mono-tech text-[9px] uppercase w-20 shrink-0">Z-index</span>
+                  <input type="number" min="-100" max="100" step="1" value="${eff.zIndex}" data-id="${eff.id}" data-layer-order class="w-16 rounded border border-[#D6D6D2] px-1.5 py-1 text-xs" />
+                  <span class="text-[10px] text-[#666662]">Valori più alti in primo piano</span>
+                </label>
+                ${eff.quantity === undefined ? '' : `
+                <label class="flex items-center gap-2">
+                  <span class="font-mono-tech text-[9px] uppercase w-20 shrink-0">Quantità</span>
+                  <input type="range" min="0" max="320" value="${eff.quantity}" data-id="${eff.id}" data-parameter="quantity" class="tech-slider flex-1 min-w-0" />
+                  <output class="font-mono-tech text-[10px] w-7 text-right">${eff.quantity}</output>
+                </label>`}
                 ${optionsControl}
                 ${mixControl}
                 ${eff.fieldSpacing === undefined ? '' : `
@@ -3321,15 +3324,6 @@
                     <span class="font-mono-tech text-[10px] w-7 text-right">${eff[parameter]}</span>
                   </label>`).join('') + `
                   <button type="button" class="layout-button" data-new-course="${eff.id}">Nuovo percorso</button>`}
-                ${eff.waves !== undefined ? `
-                  <label class="flex items-center gap-2">
-                    <span class="font-mono-tech text-[9px] uppercase text-[#666662]">Onde</span>
-                    <select data-id="${eff.id}" data-choice="waves" class="${selectClasses}">
-                      <option value="none" ${eff.waves === 'none' ? 'selected' : ''}>Nessuna</option>
-                      <option value="concentric" ${eff.waves === 'concentric' ? 'selected' : ''}>Concentriche</option>
-                      <option value="parallel" ${eff.waves === 'parallel' ? 'selected' : ''}>Parallele</option>
-                    </select>
-                  </label>` : ''}
                 ${eff.mergeDots !== undefined ? `
                   <label class="flex items-center gap-2 text-[11px] text-[#161616] cursor-pointer">
                     <input type="checkbox" data-choice="mergeDots" data-id="${eff.id}" ${eff.mergeDots ? 'checked' : ''} />
@@ -3375,6 +3369,15 @@
             if (parameter !== 'contamination') rebuildGeometry(eff.category);
           });
         });
+
+        for (const control of container.querySelectorAll('[data-layer-order]')) {
+          control.addEventListener('change', () => {
+            const effect = state.effects.find(({ id }) => id === control.dataset.id);
+            effect.zIndex = Math.round(presetNumber(control.valueAsNumber, effect.zIndex, -100, 100));
+            control.value = effect.zIndex;
+            renderPositionedLayers();
+          });
+        }
 
         for (const control of container.querySelectorAll('[data-choice]')) {
           control.addEventListener('change', () => {
@@ -3425,6 +3428,7 @@
       }
 
       function parameterReadout(parameter, value) {
+        if (parameter === 'scale') return value.toFixed(2) + '×';
         if (parameter === 'brownfield') return `Greenfield ${100 - value}% / Brownfield ${value}%`;
         if (parameter === 'contamination') return `Pulita ${100 - value}% / Sporca ${value}%`;
         return value;
@@ -3432,124 +3436,10 @@
 
       function regenerateComposition() {
         state.variation = Math.floor(Math.random() * 0x100000000);
-        if (state.bold.enabled) state.bold.seed = Math.floor(Math.random() * 0x100000000);
         rebuildGeometry();
       }
 
-      /* ---- Take bold ---- */
-
-      let boldComposition = null;
-
-      function boldPaletteInfo() {
-        return StudioBold.PALETTES[StudioBold.resolve(state.bold).palette];
-      }
-
-      function typographyColor() {
-        return state.bold.enabled && state.bold.ink ? boldPaletteInfo().ink : state.typography.color;
-      }
-
-      // Aree di logo e testi da lasciare libere nella trama.
-      function boldReserveBoxes(W, H) {
-        if (!state.bold.reserve) return [];
-        const artwork = getTypographyArtwork(W, H);
-        const boxes = [];
-        if (artwork.logo) {
-          const { x, y, width, height } = artwork.logo;
-          boxes.push({ left: x, top: y, right: x + width, bottom: y + height });
-        }
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        for (const line of artwork.lines) {
-          if (!line.text.trim()) continue;
-          ctx.font = textFont(line);
-          const width = ctx.measureText(line.text).width;
-          const left = line.x - width * ({ left: 0, center: .5, right: 1 }[line.align] ?? 0);
-          boxes.push({ left, top: line.y - line.size * .86, right: left + width, bottom: line.y + line.size * .24 });
-        }
-        ctx.restore();
-        return boxes;
-      }
-
-      function getBoldComposition(W, H) {
-        const { seed, variant, palette, density } = state.bold;
-        const reserve = boldReserveBoxes(W, H);
-        const key = JSON.stringify([W, H, seed, variant, palette, density,
-          reserve.map(box => [box.left, box.top, box.right, box.bottom].map(Math.round))]);
-        if (boldComposition?.key !== key) {
-          boldComposition = StudioBold.generate(W, H, { seed, variant, palette, density: density / 100, reserve });
-          boldComposition.key = key;
-        }
-        return boldComposition;
-      }
-
-      function syncBoldControls() {
-        const { enabled, variant, palette, density, reserve, ink } = state.bold;
-        document.getElementById('boldControls').hidden = !enabled;
-        document.getElementById('btnBoldTop').setAttribute('aria-pressed', String(enabled));
-        document.getElementById('moveToggle').disabled = enabled;
-        document.getElementById('boldVariant').value = variant;
-        document.getElementById('boldPalette').value = palette;
-        document.getElementById('boldDensity').value = density;
-        document.getElementById('boldDensityValue').textContent = density;
-        document.getElementById('boldReserve').checked = reserve;
-        document.getElementById('boldInk').checked = ink;
-        if (enabled) {
-          const { width: W, height: H } = FORMATS[state.format];
-          const comp = getBoldComposition(W, H);
-          document.getElementById('boldTakeLabel').textContent = `Take bold · ${comp.label}`;
-          document.getElementById('particleCountBadge').textContent = `${comp.count} geometrie`;
-        } else {
-          renderPositionedLayers();
-        }
-      }
-
-      function renderBold() {
-        syncBoldControls();
-        renderCanvas(state.anim.progress);
-      }
-
-      function newBoldTake() {
-        state.bold.enabled = true;
-        state.bold.seed = Math.floor(Math.random() * 0x100000000);
-        if (state.move.enabled) document.getElementById('moveToggle').click();
-        renderBold();
-        showToast(`Take bold: ${boldComposition.label}`);
-      }
-
-      function exitBold() {
-        if (!state.bold.enabled) return;
-        state.bold.enabled = false;
-        syncBoldControls();
-      }
-
-      function bindBoldEvents() {
-        const variant = document.getElementById('boldVariant');
-        const palette = document.getElementById('boldPalette');
-        for (const [id, label] of Object.entries(StudioBold.VARIANTS)) variant.append(new Option(label, id));
-        for (const [id, { label }] of Object.entries(StudioBold.PALETTES)) palette.append(new Option(label, id));
-        document.getElementById('btnBoldTop').addEventListener('click', newBoldTake);
-        document.getElementById('boldExit').addEventListener('click', exitBold);
-        variant.addEventListener('change', () => { state.bold.variant = variant.value; renderBold(); });
-        palette.addEventListener('change', () => { state.bold.palette = palette.value; renderBold(); });
-        document.getElementById('boldDensity').addEventListener('input', event => {
-          state.bold.density = Number(event.target.value);
-          renderBold();
-        });
-        for (const [id, key] of [['boldReserve', 'reserve'], ['boldInk', 'ink']]) {
-          document.getElementById(id).addEventListener('change', event => {
-            state.bold[key] = event.target.checked;
-            renderBold();
-          });
-        }
-        // Toccare i parametri riporta alla composizione a effetti.
-        const effects = document.getElementById('panelEffects');
-        for (const type of ['input', 'change']) effects.addEventListener(type, exitBold, true);
-        syncBoldControls();
-      }
-
       function mixRandomEffects() {
-        state.bold.enabled = false;
-        syncBoldControls();
         // Randomly select 3 to 5 effects with balanced intensities
         const targetCount = 3 + Math.floor(Math.random() * 3);
         const indices = state.effects.map((_, index) => index);
@@ -3854,8 +3744,8 @@
 
       const VISUAL_PRESETS_KEY = 'nuvola-generativa.parametri.presets.v1';
       const CURRENT_VISUAL_KEY = 'nuvola-generativa.parametri.foglio.v1';
-      const EFFECT_PRESET_FIELDS = ['active', 'intensity', 'logic', 'shape', 'brownfield',
-        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots', 'waves',
+      const EFFECT_PRESET_FIELDS = ['active', 'intensity', 'quantity', 'scale', 'zIndex', 'logic', 'shape', 'brownfield',
+        'fieldSpacing', 'fieldGrouping', 'contamination', 'mergeDots',
         'rivers', 'riverWidth', 'meander', 'courseSeed'];
       const MOTION_STYLES = ['simulator', 'param-logic', 'pop-scale', 'plotter-glitch', 'wave'];
 
@@ -3878,7 +3768,6 @@
             ['id', ...EFFECT_PRESET_FIELDS].filter(key => key in effect).map(key => [key, effect[key]])
           )),
           positions: [...state.move.positions],
-          bold: { ...state.bold },
           motion: {
             mode: isContinuousMode() ? 'continuous-paused' : anim.mode === 'effects-preview' ? 'effects-preview' : 'static',
             style: anim.style, progress: anim.progress, speed: anim.speed,
@@ -3921,8 +3810,15 @@
         const savedEffects = new Map((Array.isArray(saved.effects) ? saved.effects : [])
           .filter(effect => typeof effect?.id === 'string').map(effect => [effect.id, effect]));
         function restoreEffect(config, settings, level = 1) {
-          const effect = { ...config, logic: config.defaultLogic };
+          const effect = { ...config, logic: config.defaultLogic, scale: 1, zIndex: 0 };
           if (!settings) return effect;
+          effect.scale = presetNumber(settings.scale, 1, .5, MAX_CATEGORY_SCALE);
+          effect.zIndex = Math.round(presetNumber(settings.zIndex, 0, -100, 100));
+          if (config.quantity !== undefined) {
+            const oldIntensity = presetNumber(settings.intensity, config.intensity, 0, 200);
+            const previousCount = oldIntensity === 0 ? 0 : scenarioValue([140, 170, 230, 320], effectLevel(oldIntensity));
+            effect.quantity = Math.round(presetNumber(settings.quantity, previousCount, 0, 320));
+          }
           if (level > 1) Object.assign(effect, { id: settings.id, type: config.id, level });
           for (const key of ['intensity', 'brownfield', 'fieldSpacing', 'contamination', 'riverWidth', 'meander']) {
             if (config[key] !== undefined) effect[key] = presetNumber(settings[key], config[key], 0, key === 'intensity' ? 200 : 100);
@@ -3935,7 +3831,6 @@
           if (!config.fixedLogic && SPATIAL_LOGICS.some(({ id }) => id === settings.logic)) effect.logic = settings.logic;
           if (config.id === 'pressione-rete' && settings.shape === 'house-fill') effect.shape = 'house-fill';
           if (config.id === 'consumo-suolo' && settings.fieldGrouping === 'multiple') effect.fieldGrouping = 'multiple';
-          if (config.waves !== undefined && ['none', 'concentric', 'parallel'].includes(settings.waves)) effect.waves = settings.waves;
           return effect;
         }
         state.effects = EFFECTS_CONFIG.flatMap(config => {
@@ -3974,16 +3869,6 @@
             align: ['left', 'center', 'right'].includes(block.align) ? block.align : 'left'
           }));
         }
-        const bold = saved.bold ?? {};
-        state.bold = {
-          enabled: bold.enabled === true,
-          seed: Number.isInteger(bold.seed) ? bold.seed >>> 0 : 0,
-          variant: Object.hasOwn(StudioBold.VARIANTS, bold.variant) ? bold.variant : 'auto',
-          palette: Object.hasOwn(StudioBold.PALETTES, bold.palette) ? bold.palette : 'auto',
-          density: Math.round(presetNumber(bold.density, 60, 0, 100)),
-          reserve: bold.reserve !== false,
-          ink: bold.ink !== false
-        };
         const motion = saved.motion;
         state.anim.style = MOTION_STYLES.includes(motion?.style) ? motion.style : 'simulator';
         state.anim.speed = presetNumber(motion?.speed, 1, .4, 2.5);
@@ -4161,7 +4046,6 @@
         syncBackgroundButtons();
         renderEffectsPanel();
         renderTextBlocks();
-        syncBoldControls();
         selectSheetFormat(state.format);
       }
 
@@ -4188,13 +4072,11 @@
 
         // Reset / All On
         document.getElementById('btnAllOff').addEventListener('click', () => {
-          exitBold();
           state.effects.forEach(e => { e.active = false; });
           renderEffectsPanel();
           rebuildGeometry();
         });
         document.getElementById('btnAllOn').addEventListener('click', () => {
-          exitBold();
           state.effects.forEach(e => { e.active = true; });
           renderEffectsPanel();
           rebuildGeometry();
@@ -4352,7 +4234,6 @@
       window.addEventListener('load', () => {
         restoreVisualSnapshot(readVisualStorage(CURRENT_VISUAL_KEY));
         bindEvents();
-        bindBoldEvents();
         bindVisualPresets();
         renderCompositionSettings();
         saveCurrentVisual();
