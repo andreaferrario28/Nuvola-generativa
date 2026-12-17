@@ -70,6 +70,7 @@
         <div class="tool-actions">
           <button type="button" id="pen-base-svg">Esporta SVG della base</button>
           <button type="button" id="pen-svg">Esporta SVG con scenari</button>
+          <button type="button" id="pen-traces-svg">Esporta SVG solo sagome</button>
         </div>
       </fieldset>
 
@@ -91,9 +92,10 @@
             <div class="tool-actions">
               <button id="pen-dry" type="button">Scarica prova a vuoto</button>
               <button class="primary" id="pen-gcode" type="submit">Scarica G-code A1</button>
+              <button id="pen-drawing" type="submit">Scarica solo tracciato G-code</button>
               <button id="pen-example" type="button">Scarica esempio a tratto continuo</button>
             </div>
-            <p class="tool-hint">Usa l’esempio dopo il tuo profilo di avvio, con la testina a Z30. Imposta la quota a contatto per il tuo supporto.</p>
+            <p class="tool-hint">Aggiungi il solo tracciato o l’esempio dopo il tuo G-code di avvio custom, con la testina a Z30.</p>
           </form>
         </details>
       </fieldset>

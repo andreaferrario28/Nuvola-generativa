@@ -251,7 +251,7 @@
       records.length + (records.length === 1 ? ' scenario' : ' scenari') +
       (SCENARIO_RECORDS_ARE_EXAMPLES && records.length ? ' · Dati di esempio' : '');
     get('duration').textContent = duration ? formatDuration(duration / playbackSpeed.valueAsNumber) : '';
-    for (const control of [play, progress, get('svg'), get('dry'), get('gcode'), get('video')]) {
+    for (const control of [play, progress, get('svg'), get('traces-svg'), get('dry'), get('gcode'), get('drawing'), get('video')]) {
       control.disabled = !strokes.length;
     }
     get('base-svg').disabled = !geometryValid;
@@ -273,10 +273,11 @@
     ).join(' ');
   }
 
-  function exportSVG(withTraces) {
+  function exportSVG(mode) {
     if (!margin.reportValidity()) return;
-    const gridPaths = base.filter(({ kind }) => kind !== 'ring' || rings.checked);
-    const paths = [...gridPaths, ...(withTraces ? strokes.map(stroke => ({ ...stroke, kind: 'trace' })) : [])];
+    const gridPaths = mode === 'traces' ? [] : base.filter(({ kind }) => kind !== 'ring' || rings.checked);
+    const tracePaths = mode === 'base' ? [] : strokes.map(stroke => ({ ...stroke, kind: 'trace' }));
+    const paths = [...gridPaths, ...tracePaths];
     const content = paths.map(({ kind, points, labelContours, text }) => {
       if (kind === 'label') {
         return labelContours ? `<path aria-label="${text}" d="${labelPathData(labelContours)}" fill="${styles.label.color}" fill-rule="evenodd"/>` : '';
@@ -286,13 +287,18 @@
       const d = points.map(({ x, y }) => x.toFixed(3) + ',' + y.toFixed(3)).join(' ');
       return `<polyline data-layer="${kind}" points="${d}" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}"/>`;
     });
-    const cut = trim.checked ? '<rect x="0.1" y="0.1" width="255.8" height="255.8" stroke="#161616" stroke-width="0.2"/>' : '';
-    const name = withTraces ? 'the-clouded-issue-plotter.svg' : 'the-clouded-issue-base-a1.svg';
+    const cut = mode !== 'traces' && trim.checked
+      ? '<rect x="0.1" y="0.1" width="255.8" height="255.8" stroke="#161616" stroke-width="0.2"/>' : '';
+    const filenames = {
+      base: 'the-clouded-issue-base-a1.svg',
+      traces: 'the-clouded-issue-solo-sagome.svg',
+      full: 'the-clouded-issue-plotter.svg'
+    };
     const inset = margin.valueAsNumber;
     saveStudioBlob(new Blob([
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${bedSize}mm" height="${bedSize}mm" viewBox="0 0 ${bedSize} ${bedSize}" fill="none" stroke-linecap="round" stroke-linejoin="round"><title>The Clouded Issue — ${withTraces ? 'Pen plotter' : 'Base A1'}</title>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${bedSize}mm" height="${bedSize}mm" viewBox="0 0 ${bedSize} ${bedSize}" fill="none" stroke-linecap="round" stroke-linejoin="round"><title>The Clouded Issue — ${mode === 'base' ? 'Base A1' : 'Pen plotter'}</title>`,
       cut, `<g transform="translate(${inset} ${inset}) scale(${scale})">`, content.join('\n'), '</g></svg>'
-    ], { type: 'image/svg+xml' }), name);
+    ], { type: 'image/svg+xml' }), filenames[mode]);
   }
 
   function machineCoordinates(points) {
@@ -303,8 +309,9 @@
     ).filter((value, index, coordinates) => value !== coordinates[index - 1]);
   }
 
-  function exportGCode(dry) {
+  function exportGCode(mode) {
     if (!strokes.length || !margin.reportValidity() || !speed.reportValidity()) return;
+    const dry = mode === 'dry';
     const zDown = down.valueAsNumber;
     const zUp = dry ? 30 : up.valueAsNumber;
     if (!dry && (!down.checkValidity() || !up.checkValidity() || !(zDown < zUp))) {
@@ -314,7 +321,12 @@
 
     const number = value => value.toFixed(2);
     const feed = speed.valueAsNumber * 60;
-    const code = [
+    const code = mode === 'drawing' ? [
+      '; The Clouded Issue - A1 Pen Plotter - solo tracciato',
+      '; Aggiungere dopo il G-code di avvio custom, con homing completato e testina a Z30.',
+      'G90',
+      'G1 Z30 F300',
+    ] : [
       '; The Clouded Issue - A1 Pen Plotter',
       dry ? '; PROVA A VUOTO - tenere la penna rimossa' : '; DISEGNO - quote Z impostate per il supporto penna',
       'G90', 'M83',
@@ -337,8 +349,12 @@
       if (!dry) code.push(`G1 Z${number(zUp)} F300`);
     }
     code.push('G1 Z30 F300', 'M400', '; Fine - rimuovere la penna prima di un nuovo homing', '');
-    saveStudioBlob(new Blob([code.join('\n')], { type: 'text/plain' }),
-      dry ? 'tci-a1-prova-a-vuoto.gcode' : 'tci-a1-plotter.gcode');
+    const filenames = {
+      dry: 'tci-a1-prova-a-vuoto.gcode',
+      drawing: 'tci-a1-solo-tracciato.gcode',
+      full: 'tci-a1-plotter.gcode'
+    };
+    saveStudioBlob(new Blob([code.join('\n')], { type: 'text/plain' }), filenames[mode]);
     status.textContent = dry ? 'Prova a vuoto scaricata.' : 'G-code del disegno scaricato.';
   }
 
@@ -461,14 +477,15 @@
     }
     frame = requestAnimationFrame(animate);
   });
-  get('base-svg').addEventListener('click', () => exportSVG(false));
-  get('svg').addEventListener('click', () => exportSVG(true));
+  get('base-svg').addEventListener('click', () => exportSVG('base'));
+  get('svg').addEventListener('click', () => exportSVG('full'));
+  get('traces-svg').addEventListener('click', () => exportSVG('traces'));
   get('video').addEventListener('click', exportVideo);
-  get('dry').addEventListener('click', () => exportGCode(true));
+  get('dry').addEventListener('click', () => exportGCode('dry'));
   get('example').addEventListener('click', exportGCodeExample);
   get('machine-form').addEventListener('submit', event => {
     event.preventDefault();
-    exportGCode(false);
+    exportGCode(event.submitter === get('drawing') ? 'drawing' : 'full');
   });
   update();
 })();
