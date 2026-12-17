@@ -673,20 +673,53 @@
         return items;
       }
 
-      const COMMUNITY_ANGLES = Array.from({ length: 60 }, (_, i) => i * Math.PI / 30);
+      const ANGRY_CIVILIAN = STUDIO_MICRO_GEOMETRIES.find(shape => shape.id === 'civili-incazzati');
+      const ANGRY_CIVILIAN_PATH = new Path2D(ANGRY_CIVILIAN.parts[0].d);
+      const COMMUNITY_CONTOUR = (() => {
+        const points = [];
+        // Il tracciato originale contiene solo comandi assoluti M, L, C e Z.
+        for (const [, command, values] of ANGRY_CIVILIAN.parts[0].d.matchAll(/([MLC])([^MLCZ]+)/g)) {
+          const coords = values.trim().split(/\s+/).map(Number);
+          const point = index => ({
+            x: (ANGRY_CIVILIAN.h / 2 - coords[index + 1]) / ANGRY_CIVILIAN.w,
+            y: (coords[index] - ANGRY_CIVILIAN.w / 2) / ANGRY_CIVILIAN.w
+          });
+          if (command === 'C') {
+            const start = points.at(-1), controlA = point(0), controlB = point(2), end = point(4);
+            for (let i = 1; i <= 8; i++) points.push(cubicBezier(start, controlA, controlB, end, i / 8));
+          } else {
+            points.push(point(0));
+          }
+        }
 
-      function communityOutline(size, intensity) {
-        const pentagon = Math.min(1, intensity * 2);
-        const star = Math.max(0, intensity * 2 - 1);
         const sector = Math.PI / 5;
-        const inner = Math.cos(sector) * (1 - .5 * star);
-        return COMMUNITY_ANGLES.map(angle => {
+        const inner = Math.cos(sector);
+        return Array.from({ length: 120 }, (_, i) => {
+          const angle = i * Math.PI / 60;
+          const x = Math.cos(angle), y = Math.sin(angle);
           const phase = angle % (2 * sector);
           const edge = Math.min(phase, 2 * sector - phase);
-          const polygonRadius = inner * Math.sin(sector) /
+          const pentagon = .5 * inner * Math.sin(sector) /
             (inner * Math.sin(sector - edge) + Math.sin(edge));
-          const radius = size * .5 * (1 + pentagon * (polygonRadius - 1));
-          return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+          // Interseca il profilo con il raggio usato per cerchio e pentagono.
+          for (const [index, a] of points.entries()) {
+            const b = points[(index + 1) % points.length];
+            const from = x * a.y - y * a.x, to = x * b.y - y * b.x;
+            if ((from > 0) === (to > 0)) continue;
+            const t = from / (from - to);
+            const radius = x * (a.x + (b.x - a.x) * t) + y * (a.y + (b.y - a.y) * t);
+            if (radius > 0) return { x, y, pentagon, angry: radius };
+          }
+          return { x, y, pentagon, angry: pentagon };
+        });
+      })();
+
+      function communityOutline(size, intensity) {
+        const toPentagon = Math.min(1, intensity * 2);
+        const toAngry = Math.max(0, intensity * 2 - 1);
+        return COMMUNITY_CONTOUR.map(({ x, y, pentagon, angry }) => {
+          const radius = size * (.5 + toPentagon * (pentagon - .5) + toAngry * (angry - pentagon));
+          return [x * radius, y * radius];
         });
       }
 
@@ -2164,6 +2197,14 @@
           }
           case 'community-dot': {
             const spike = anim.spike ?? item.spike;
+            if (spike >= 1) {
+              const scale = s / ANGRY_CIVILIAN.w;
+              ctx.rotate(Math.PI / 2);
+              ctx.scale(scale, scale);
+              ctx.translate(-ANGRY_CIVILIAN.w / 2, -ANGRY_CIVILIAN.h / 2);
+              ctx.fill(ANGRY_CIVILIAN_PATH);
+              break;
+            }
             ctx.beginPath();
             if (spike <= .001) ctx.arc(0, 0, s / 2, 0, Math.PI * 2);
             else {
@@ -2813,8 +2854,13 @@
               }
               case 'community-dot': {
                 const spike = anim.spike ?? item.spike;
-                if (spike <= .001) parts.push(`    <circle${tf} r="${r(s / 2)}" fill="${color}"/>`);
-                else {
+                if (spike >= 1) {
+                  const scale = (s / ANGRY_CIVILIAN.w).toFixed(6);
+                  const offset = `translate(${-ANGRY_CIVILIAN.w / 2} ${-ANGRY_CIVILIAN.h / 2})`;
+                  parts.push(`    <path transform="${transform} rotate(90) scale(${scale}) ${offset}"${alpha} d="${ANGRY_CIVILIAN.parts[0].d}" fill="${color}"/>`);
+                } else if (spike <= .001) {
+                  parts.push(`    <circle${tf} r="${r(s / 2)}" fill="${color}"/>`);
+                } else {
                   const pts = pointsAttr(communityOutline(s, spike));
                   parts.push(`    <polygon${tf} points="${pts}" fill="${color}"/>`);
                 }
@@ -3222,7 +3268,7 @@
               ? 'Numero di pallini'
               : type === 'tralicci' ? 'Numero di ramificazioni'
                 : type === 'valore-immobiliare' ? 'Dimensione e intreccio dei rombi'
-                : type === 'comunita' ? 'Trasformazione da cerchi a pentagoni e stelle'
+                : type === 'comunita' ? 'Trasformazione da cerchi a pentagoni e civili arrabbiati'
                 : type === 'pressione-rete' ? 'Più intensità, meno case visibili'
                 : 'Ampiezza e dispersione sul foglio';
             let optionsControl = '';
