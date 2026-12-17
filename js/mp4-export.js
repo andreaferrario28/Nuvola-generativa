@@ -66,12 +66,16 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
   // Da RGB a Y'CbCr 4:2:0 limitato BT.709 (lo stesso di After Effects / Premiere per l'HD),
   // con la crominanza mediata su 2×2. Il profilo colore viene dichiarato nel file.
   const BT709 = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
-  function toI420(rgba, width, height, out) {
+  const SRGB = { ...BT709, transfer: 'iec61966-2-1', fullRange: true };
+  function toI420(rgba, width, height, out, fullRange) {
     const cw = width >> 1, ch = height >> 1;
     const Y = out.subarray(0, width * height);
     const U = out.subarray(width * height, width * height + cw * ch);
     const V = out.subarray(width * height + cw * ch);
-    const ky = 219 / 255, kb = 224 / 255 / 1.8556, kr = 224 / 255 / 1.5748;
+    const ky = fullRange ? 1 : 219 / 255;
+    const offsetY = fullRange ? 0 : 16;
+    const chroma = fullRange ? 1 : 224 / 255;
+    const kb = chroma / 1.8556, kr = chroma / 1.5748;
     for (let y = 0; y < height; y += 2) {
       for (let x = 0; x < width; x += 2) {
         let sb = 0, sr = 0;
@@ -80,18 +84,18 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
           const i = (py * width + px) * 4;
           const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
           const luma = .2126 * r + .7152 * g + .0722 * b;
-          Y[py * width + px] = Math.round(16 + ky * luma);
+          Y[py * width + px] = Math.round(offsetY + ky * luma);
           sb += b - luma;
           sr += r - luma;
         }
         const c = (y >> 1) * cw + (x >> 1);
-        U[c] = Math.round(128 + kb * sb / 4);
-        V[c] = Math.round(128 + kr * sr / 4);
+        U[c] = Math.min(255, Math.round(128 + kb * sb / 4));
+        V[c] = Math.min(255, Math.round(128 + kr * sr / 4));
       }
     }
   }
 
-  function mux({ width, height, fps, samples, description }) {
+  function mux({ width, height, fps, samples, description, srgb }) {
     const count = samples.length;
     const duration = count;                          // scala dei tempi = fps, un'unità per fotogramma
     const dataSize = samples.reduce((total, s) => total + s.data.length, 0);
@@ -102,7 +106,7 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
       u32(0x00480000), u32(0x00480000), zeros(4), u16(1),
       zeros(32), u16(0x18), u16(0xffff),
       box('avcC', description),
-      box('colr', ascii('nclx'), u16(1), u16(1), u16(1), Uint8Array.of(0)),   // BT.709, gamma video, range limitato
+      box('colr', ascii('nclx'), u16(1), u16(srgb ? 13 : 1), u16(1), Uint8Array.of(srgb ? 0x80 : 0)),
       box('pasp', u32(1), u32(1)));
     const keys = samples.map((s, i) => s.key ? i + 1 : 0).filter(Boolean);
     const table = box('stbl',
@@ -130,7 +134,7 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
 
   const pause = () => new Promise(resolve => setTimeout(resolve, 0));
 
-  async function encodeH264Mp4({ width, height, fps, frames, draw, onProgress }) {
+  async function encodeH264Mp4({ width, height, fps, frames, draw, onProgress, srgb = false }) {
     let config = null;
     for (const candidate of configs(width, height, fps)) {
       try {
@@ -164,10 +168,10 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
         if (failure) throw failure;
         const source = await draw(i);              // draw può anche essere asincrona
         const { data } = source.getContext('2d').getImageData(0, 0, width, height);
-        toI420(data, width, height, yuv);
+        toI420(data, width, height, yuv, srgb);
         const frame = new VideoFrame(yuv, {
           format: 'I420', codedWidth: width, codedHeight: height,
-          timestamp: Math.round(i * step), duration: Math.round(step), colorSpace: BT709
+          timestamp: Math.round(i * step), duration: Math.round(step), colorSpace: srgb ? SRGB : BT709
         });
         encoder.encode(frame, options(i));
         frame.close();
@@ -182,7 +186,7 @@ const { encodeH264Mp4, canEncodeH264Mp4 } = (() => {
     }
     if (!description) throw new Error('Configurazione H.264 mancante');
     return {
-      blob: mux({ width, height, fps, samples, description }),
+      blob: mux({ width, height, fps, samples, description, srgb }),
       quality: config.bitrateMode === 'quantizer' ? `qualità costante (QP ${QP})` : `${Math.round(config.bitrate / 1e6)} Mbit/s`
     };
   }

@@ -15,9 +15,9 @@ function saveStudioBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-async function exportStudioMp4({ width, height, fps, frames, draw, onProgress, name }) {
+async function exportStudioMp4({ width, height, fps, frames, draw, onProgress, name, srgb }) {
   if (!canEncodeH264Mp4()) throw new Error('WebCodecs non disponibile: usa Chrome, Edge o Safari recenti.');
-  const { blob, quality } = await encodeH264Mp4({ width, height, fps, frames, draw, onProgress });
+  const { blob, quality } = await encodeH264Mp4({ width, height, fps, frames, draw, onProgress, srgb });
   saveStudioBlob(blob, name);
   return `MP4 esportato · ${width} × ${height}, ${fps} fps, H.264 ${quality}.`;
 }

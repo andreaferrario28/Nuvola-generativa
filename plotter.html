@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pen plotter — The Clouded Issue</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/strumenti.css">
+  <link rel="stylesheet" href="css/plotter.css">
+  <script defer src="js/plotter-scenarios.js"></script>
+  <script defer src="js/cumulative-geometry.js"></script>
+  <script defer src="js/plotter-eiffel-labels.js"></script>
+  <script defer src="js/mp4-export.js"></script>
+  <script defer src="js/video-export.js"></script>
+  <script defer src="js/webm-export.js"></script>
+  <script defer src="js/studio-export.js"></script>
+  <script defer src="js/plotter.js"></script>
+</head>
+<body class="studio-page">
+  <header class="studio-header">
+    <a class="studio-brand" href="index.html">
+      <picture class="studio-brand-mark"><img src="Assets/LOGO%20OFFICIAL.svg" width="5665" height="3837" alt="The Clouded Issue"></picture>
+      <span>Generative Identity</span>
+    </a>
+    <nav class="studio-nav" aria-label="Pagine dello studio">
+      <a href="index.html">Parametri</a>
+      <a href="testo.html">Testo</a>
+      <a href="video.html">Video</a>
+      <a href="logo.html">Logo</a>
+      <a href="infografiche.html">Infografiche</a>
+      <a href="modificatore.html">Modificatore</a>
+      <a href="plotter.html" aria-current="page">Pen plotter</a>
+    </nav>
+  </header>
+
+  <main class="tool-workspace">
+    <aside class="tool-settings" aria-labelledby="pen-heading">
+      <h1 id="pen-heading">Pen plotter</h1>
+      <fieldset>
+        <legend>Scenari</legend>
+        <label class="tool-field"><span>Modalità</span>
+          <select id="pen-mode">
+            <option value="archive">Vista cumulativa</option>
+            <option value="single">Scenario singolo</option>
+            <option value="manual">Scenario manuale</option>
+          </select>
+        </label>
+        <div id="pen-archive" class="tool-row">
+          <label class="tool-field"><span>Tipologia</span>
+            <select id="pen-type"><option value="">Tutte le tipologie</option></select>
+          </label>
+          <label class="tool-field"><span>Giorno</span>
+            <select id="pen-day"><option value="">Tutti i giorni</option></select>
+          </label>
+        </div>
+        <label class="tool-field" id="pen-single" hidden><span>Codice scenario</span>
+          <select id="pen-record"></select>
+        </label>
+        <div class="tool-row pen-manual" id="pen-manual" hidden></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Base da stampare</legend>
+        <label class="tool-field"><span>Margine per lato (mm)</span>
+          <input id="pen-margin" type="number" value="28" min="8" max="90" step="1" required>
+        </label>
+        <label class="tool-check"><input id="pen-rings" type="checkbox" checked> Cerchi tratteggiati</label>
+        <label class="tool-check"><input id="pen-trim" type="checkbox" checked> Contorno di rifilo nell’SVG</label>
+        <p class="tool-hint">Formato 256 × 256 mm. Stampa al 100% su un foglio più grande e rifila sul contorno.</p>
+        <div class="tool-actions">
+          <button type="button" id="pen-base-svg">Esporta SVG della base</button>
+          <button type="button" id="pen-svg">Esporta SVG con scenari</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Bambu Lab A1</legend>
+        <details class="pen-machine">
+          <summary>Quote Z e G-code</summary>
+          <p class="tool-hint">Allinea il foglio rifilato al piatto e misura le quote Z sul tuo supporto. Il G-code disegna le sagome sul foglio prestampato.</p>
+          <form id="pen-machine-form">
+            <div class="tool-row">
+              <label class="tool-field"><span>Z penna a contatto (mm)</span>
+                <input id="pen-down" type="number" min="0.01" max="29.99" step="0.01" required>
+              </label>
+              <label class="tool-field"><span>Z penna sollevata (mm)</span>
+                <input id="pen-up" type="number" min="0.02" max="30" step="0.01" required>
+              </label>
+            </div>
+            <p class="tool-hint">Avvia la prova a vuoto con la penna rimossa, anche durante l’homing. Nel file di disegno monta la penna alla pausa, dopo l’homing.</p>
+            <div class="tool-actions">
+              <button id="pen-dry" type="button">Scarica prova a vuoto</button>
+              <button class="primary" id="pen-gcode" type="submit">Scarica G-code A1</button>
+              <button id="pen-example" type="button">Scarica esempio a tratto continuo</button>
+            </div>
+            <p class="tool-hint">Usa l’esempio dopo il tuo profilo di avvio, con la testina a Z30. Imposta la quota a contatto per il tuo supporto.</p>
+          </form>
+        </details>
+      </fieldset>
+
+      <fieldset>
+        <legend>Animazione</legend>
+        <div class="tool-row">
+          <label class="tool-field"><span>Velocità penna (mm/s)</span>
+            <input id="pen-speed" type="number" value="15" min="1" max="60" step="1" required>
+          </label>
+          <label class="tool-field"><span>Velocità di riproduzione (×)</span>
+            <input id="pen-playback-speed" type="number" value="1" min="1" max="1000" step="1" required>
+          </label>
+        </div>
+        <label class="tool-field"><span>Sfondo video</span>
+          <select id="pen-video-background">
+            <option value="#FFFFFF">Bianco · #FFFFFF</option>
+            <option value="#F1F1F1">Grigio chiaro · #F1F1F1</option>
+          </select>
+        </label>
+        <div class="tool-row">
+          <label class="tool-field"><span>Formato video</span>
+            <select id="pen-video-format">
+              <option value="mp4">MP4</option>
+              <option value="mov">MOV</option>
+              <option value="webm">WebM</option>
+            </select>
+          </label>
+          <label class="tool-field"><span>Risoluzione video</span>
+            <select id="pen-video-size">
+              <option value="1080">1080 × 1080 px</option>
+              <option value="2160" selected>2160 × 2160 px</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+    </aside>
+
+    <section class="tool-output" aria-label="Simulazione pen plotter">
+      <div class="tool-toolbar">
+        <output id="pen-count"></output>
+        <div class="tool-actions">
+          <button id="pen-play" type="button">Riproduci</button>
+          <button class="primary" id="pen-video" type="button">Esporta animazione</button>
+        </div>
+      </div>
+      <div class="tool-stage">
+        <div class="tool-frame pen-frame">
+          <canvas id="pen-canvas" width="1200" height="1200" role="img" aria-label="Disegno cumulativo"></canvas>
+        </div>
+      </div>
+      <div class="tool-timeline pen-timeline">
+        <label for="pen-progress">Avanzamento</label>
+        <input id="pen-progress" type="range" min="0" max="1000" value="1000">
+        <output id="pen-duration"></output>
+      </div>
+      <p class="tool-status" id="pen-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

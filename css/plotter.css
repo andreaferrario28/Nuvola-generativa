@@ -1,0 +1,14 @@
+.tool-settings #pen-heading { margin-bottom: 1rem; }
+.pen-frame { --ratio: 1; }
+
+.pen-machine summary { cursor: pointer; }
+.pen-machine[open] summary { margin-bottom: .65rem; }
+.pen-machine .tool-actions + .tool-hint { margin-top: .6rem; margin-bottom: 0; }
+
+.pen-manual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tool-settings .tool-row .tool-field { margin-bottom: 0; }
+.tool-settings .tool-row + .tool-field,
+.tool-settings .tool-row + .tool-hint { margin-top: .7rem; }
+
+.pen-timeline input { min-width: 0; }
+.pen-timeline output { min-width: 4ch; }

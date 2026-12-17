@@ -99,7 +99,7 @@
 
     .studio-nav {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: .25rem;
       padding: .25rem;
       border: 1px solid var(--border);
@@ -134,7 +134,7 @@
       outline-offset: 2px;
     }
 
-    @media (max-width: 34rem) {
+    @media (max-width: 50rem) {
       .studio-header {
         flex-direction: column;
         align-items: stretch;
@@ -143,6 +143,12 @@
 
       .studio-brand {
         align-self: flex-start;
+      }
+    }
+
+    @media (max-width: 34rem) {
+      .studio-nav {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
 
       .studio-nav a {
