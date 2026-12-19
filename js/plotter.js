@@ -49,6 +49,7 @@
   let scale = 0;
   let frame = null;
   let displayed = 1;
+  let exporting3mf = false;
 
   function labelPaths(text, x, y, size, anchor, degrees = 0) {
     const contours = PLOTTER_EIFFEL_LABELS[text];
@@ -254,6 +255,7 @@
     for (const control of [play, progress, get('svg'), get('traces-svg'), get('dry'), get('gcode'), get('drawing'), get('video')]) {
       control.disabled = !strokes.length;
     }
+    get('dry-3mf').disabled = exporting3mf || !strokes.length;
     get('base-svg').disabled = !geometryValid;
     status.textContent = !geometryValid || !speedValid ? 'Controlla margine e velocità.' :
       !records.length ? 'Nessuno scenario disponibile per la selezione.' : '';
@@ -301,12 +303,47 @@
     ], { type: 'image/svg+xml' }), filenames[mode]);
   }
 
-  function machineCoordinates(points) {
+  function machinePoints(points) {
     const edge = margin.valueAsNumber;
     const mmPerUnit = (bedSize - 2 * edge) / graphSize;
-    return points.map(({ x, y }) =>
-      `X${(edge + x * mmPerUnit).toFixed(2)} Y${(bedSize - edge - y * mmPerUnit).toFixed(2)}`
-    ).filter((value, index, coordinates) => value !== coordinates[index - 1]);
+    return points.map(({ x, y }) => ({
+      x: Number((edge + x * mmPerUnit).toFixed(2)),
+      y: Number((bedSize - edge - y * mmPerUnit).toFixed(2))
+    })).filter(({ x, y }, i, coords) => i === 0 || x !== coords[i - 1].x || y !== coords[i - 1].y);
+  }
+
+  function machineCoordinates(points) {
+    return machinePoints(points).map(({ x, y }) => `X${x.toFixed(2)} Y${y.toFixed(2)}`);
+  }
+
+  async function exportDry3mf() {
+    if (exporting3mf || !strokes.length || !margin.reportValidity() || !speed.reportValidity()) return;
+    if (!down.checkValidity() || !up.checkValidity() || !(down.valueAsNumber < up.valueAsNumber)) {
+      get('machine-form').closest('details').open = true;
+      status.textContent = 'La quota a contatto deve essere minore della quota a penna sollevata.';
+      (!down.checkValidity() ? down : up).focus();
+      return;
+    }
+    const paths = strokes.map(stroke => machinePoints(stroke.points)).filter(path => path.length >= 2);
+    const selection = mode.value === 'single' ? recordSelect.value : mode.value === 'manual' ? 'manuale'
+      : ['cumulativa', type.value, day.value].filter(Boolean).join('-');
+    const filename = `tci-a1-${selection.replace(/[^\w-]/g, '-')}-prova-a-vuoto.gcode.3mf`;
+    const button = get('dry-3mf');
+    exporting3mf = true;
+    button.disabled = true;
+    status.textContent = 'Preparo il 3MF…';
+    try {
+      const file = await Plotter3MF.create(paths, { down: down.valueAsNumber, up: up.valueAsNumber,
+        speed: speed.valueAsNumber, travelSpeed });
+      saveStudioBlob(file, filename);
+      status.textContent = '3MF di prova a vuoto scaricato.';
+    } catch (error) {
+      console.error(error);
+      status.textContent = 'Impossibile creare il 3MF di prova.';
+    } finally {
+      exporting3mf = false;
+      button.disabled = !strokes.length;
+    }
   }
 
   function exportGCode(mode) {
@@ -482,6 +519,7 @@
   get('traces-svg').addEventListener('click', () => exportSVG('traces'));
   get('video').addEventListener('click', exportVideo);
   get('dry').addEventListener('click', () => exportGCode('dry'));
+  get('dry-3mf').addEventListener('click', exportDry3mf);
   get('example').addEventListener('click', exportGCodeExample);
   get('machine-form').addEventListener('submit', event => {
     event.preventDefault();
