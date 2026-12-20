@@ -1678,6 +1678,13 @@
           }));
           ranked.sort((a, b) => a.rank - b.rank);
           const dots = ranked.slice(0, count).map(({ item }) => ({ ...item, size }));
+          if (effect.shape === 'flora-dot') {
+            // Scagliona solo i punti selezionati, anche a parità di distanza.
+            // Conserva l'ordine di disegno e i tempi degli altri stili.
+            [...dots].sort((a, b) => a.order - b.order).forEach((dot, i) => {
+              dot.floraOrder = i / Math.max(1, dots.length - 1);
+            });
+          }
           return { items: dots, lines };
         }
 
@@ -2043,6 +2050,13 @@
         if (simulatorMotion) return simulatorItemAnim(item, globalProgress, effect, time);
         if (globalProgress >= 0.999) return { alpha: 1, scale: 1, dx: 0, dy: 0 };
         if (globalProgress <= 0.001) return { alpha: 0, scale: 0, dx: 0, dy: 0 };
+
+        if (style === 'param-logic' && item.floraOrder != null) {
+          const duration = 0.08;
+          const start = item.floraOrder * (1 - duration);
+          const scale = smoothMotion((globalProgress - start) / duration);
+          return { alpha: 1, scale, dx: 0, dy: 0 };
+        }
 
         let delay = item.order;
 
