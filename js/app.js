@@ -1197,7 +1197,7 @@
             const x = nx * W;
             const y = ny * H;
             if (effect.maxDots && items.some(dot => Math.hypot(x - dot.x, y - dot.y) < baseUnit)) continue;
-            const order = clamp(1 - dCenter * 1.15, 0, 1);
+            const order = clamp(distance / radius, 0, 1);
             items.push({
               shape: effect.shape,
               x,
