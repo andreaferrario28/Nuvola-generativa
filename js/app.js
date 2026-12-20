@@ -1148,6 +1148,13 @@
         else if (logic === 'flora-scatter') {
           const focal = freeAnchor;
           const spacing = baseUnit;
+          // Distanza massima dal fuoco (angolo più lontano): normalizza l'ordine
+          // di comparsa su tutto il foglio, così i pallini lontani non arrivano
+          // tutti insieme con order = 1.
+          const maxDistance = Math.max(
+            Math.hypot(focal.x, focal.y), Math.hypot(1 - focal.x, focal.y),
+            Math.hypot(focal.x, 1 - focal.y), Math.hypot(1 - focal.x, 1 - focal.y)
+          ) || 1;
           for (let attempt = 0; items.length < dotCapacity && attempt < dotCapacity * 32; attempt++) {
             const margin = 0.004;
             const nx = margin + rng() * (1 - margin * 2);
@@ -1160,7 +1167,7 @@
             const y = ny * H;
             if (items.some(dot => Math.hypot(x - dot.x, y - dot.y) < spacing)) continue;
             items.push({
-              shape: effect.shape, x, y, color, order: radial,
+              shape: effect.shape, x, y, color, order: clamp(distance / maxDistance, 0, 1),
               size: baseUnit, w: baseUnit, h: baseUnit, rot: 0
             });
           }
