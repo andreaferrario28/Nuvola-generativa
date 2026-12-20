@@ -53,6 +53,10 @@
     return { ...d, x, y, index };
   });
 
+  // Dei due punti di Lacchiarella, il campus è quello più grande nella figura originale.
+  const campus = dots.find(d => d.municipality === 'Lacchiarella' && d.lon === 9.15478);
+  const markerSize = d => d === campus ? 2.4 : 1;
+
   let layout;
   let playing = false;
   let animation;
@@ -115,7 +119,7 @@
         random: d => hash(d.index, 7),
         west: d => d.x,
         center: d => Math.hypot(d.x - center[0], d.y - center[1]),
-        size: d => d.r + hash(d.index, 3) * 1e-4
+        size: d => markerSize(d) + hash(d.index, 3) * 1e-4
       }[s.order];
       list.sort((p, q) => sortKey(p) - sortKey(q));
       const pop = key === 'planned' ? Math.min(1.1, (b - a) * .3) : Math.min(.6, (b - a) * .25);
@@ -154,9 +158,9 @@
     if (!hasText) {
       rect = { x: margin, y: margin, w: w - 2 * margin, h: h - 2 * margin };
     } else if (landscape) {
-      const column = Math.min(w * .3, 46 * u);
-      text = { x: margin, y: margin, w: column - margin, bottom: h - margin, mode: 'column' };
-      rect = { x: column + 2 * u, y: margin, w: w - column - 2 * u - margin, h: h - 2 * margin };
+      const side = Math.max(29 * u, (w - (h - 2 * margin) * (bounds.x1 - bounds.x0) / (bounds.y1 - bounds.y0)) / 2);
+      text = { x: side - 27 * u, y: margin, w: 26 * u, bottom: h - margin, legendX: side - 27 * u + .15 * (w - 2 * side), legendBottom: h * .79, mode: 'column' };
+      rect = { x: side, y: margin, w: w - 2 * side, h: h - 2 * margin };
     } else {
       // Verticale: titolo, mappa e legenda in un unico blocco centrato.
       const k = 1.4;
@@ -289,15 +293,15 @@
       const grow = d.status === 'planned' ? easeOutCubic(p) * (1 + .06 * Math.sin(p * Math.PI)) : easeOutBack(p);
       visible.push({ d, grow, since: t - start });
     }
-    // I più grandi sotto, i più piccoli sopra.
-    visible.sort((a, b) => b.d.r - a.d.r);
+    visible.sort((a, b) => markerSize(a.d) - markerSize(b.d));
+    const radius = d => .0035 * scale * s.dotScale * markerSize(d);
 
     if (s.ripple) {
       for (const { d, since } of visible) {
         const p = since / 1.1;
         if (p >= 1) continue;
         const [x, y] = toCanvas([d.x, d.y]);
-        const r = Math.max(d.r * scale * s.dotScale, .5 * u);
+        const r = Math.max(radius(d), .5 * u);
         c.globalAlpha = (1 - p) ** 1.5 * .7;
         c.strokeStyle = s.colors[d.status];
         c.lineWidth = .28 * u;
@@ -310,7 +314,7 @@
 
     for (const { d, grow } of visible) {
       const [x, y] = toCanvas([d.x, d.y]);
-      const r = Math.max(0, d.r * scale * s.dotScale * grow);
+      const r = Math.max(0, radius(d) * grow);
       if (r <= 0) continue;
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);
@@ -320,6 +324,24 @@
         c.strokeStyle = s.theme.dotStroke;
         c.lineWidth = Math.min(.16 * u, r * .25);
         c.stroke();
+      }
+      if (d === campus) {
+        const unit = Math.min(u, scale * .005);
+        const endY = y + r + 11 * unit;
+        c.save();
+        c.globalAlpha = clamp01(grow);
+        c.strokeStyle = c.fillStyle = s.theme.ink;
+        c.lineWidth = .16 * unit;
+        c.beginPath();
+        c.moveTo(x, y + r);
+        c.lineTo(x, endY);
+        c.lineTo(x + 3 * unit, endY);
+        c.stroke();
+        c.font = `700 ${3 * unit}px Eiffel, sans-serif`;
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillText('Apto Campus Lacchiarella', x + 4 * unit, endY);
+        c.restore();
       }
     }
   }
@@ -354,6 +376,7 @@
     }
 
     if (s.legend) {
+      const legendX = text.legendX ?? text.x;
       const k = text.k || 1;
       const size = 2.7 * u * k;
       const row = 6.2 * u * k;
@@ -367,17 +390,17 @@
         c.globalAlpha = alpha;
         c.fillStyle = s.colors[key];
         c.beginPath();
-        c.arc(text.x + 1.3 * u * k, ry - size * .34, 1.3 * u * k, 0, Math.PI * 2);
+        c.arc(legendX + 1.3 * u * k, ry - size * .34, 1.3 * u * k, 0, Math.PI * 2);
         c.fill();
         const target = s.counts[key];
         const value = Math.round(target * easeOutCubic(clamp01((t - a) / Math.max(.1, b - a))));
         c.fillStyle = th.ink;
         c.font = `700 ${size * 1.35}px Eiffel, sans-serif`;
-        c.fillText(String(value), text.x + 4 * u * k, ry);
+        c.fillText(String(value), legendX + 4 * u * k, ry);
         const numberWidth = c.measureText(String(target)).width;
         c.font = `400 ${size}px Eiffel, sans-serif`;
         c.fillStyle = active ? th.ink : th.muted;
-        c.fillText(label, text.x + 5.5 * u * k + numberWidth, ry);
+        c.fillText(label, legendX + 5.5 * u * k + numberWidth, ry);
       });
       c.globalAlpha = 1;
     }
