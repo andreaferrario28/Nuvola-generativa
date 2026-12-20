@@ -21,7 +21,7 @@
 
   // Colori della mappa per ogni sfondo.
   const THEMES = {
-    white: { bg: STUDIO_BACKGROUNDS.white.hex, fill: '#E3E3E0', host: '#CBCBC6', border: '#FFFFFF', line: '#B4B4AE', outer: '#8E8E88', ink: '#161616', muted: '#6E6E69', label: '#8E8E88', dotStroke: '#FFFFFF' },
+    white: { bg: '#F1F1F1', fill: '#E3E3E0', host: '#CBCBC6', border: '#FFFFFF', line: '#B4B4AE', outer: '#8E8E88', ink: '#161616', muted: '#6E6E69', label: '#8E8E88', dotStroke: '#FFFFFF' },
     paper: { bg: STUDIO_BACKGROUNDS.paper.hex, fill: '#DEDEDB', host: '#C6C6C1', border: '#F1F1F1', line: '#B0B0AA', outer: '#8A8A84', ink: '#161616', muted: '#6A6A65', label: '#8A8A84', dotStroke: '#F1F1F1' },
     dark: { bg: STUDIO_BACKGROUNDS.dark.hex, fill: '#626262', host: '#787878', border: '#535353', line: '#7A7A7A', outer: '#A8A8A8', ink: '#ECEDE8', muted: '#C4C4C0', label: '#A8A8A8', dotStroke: '#535353' },
     black: { bg: '#000000', fill: '#1C1C1C', host: '#2F2F2F', border: '#000000', line: '#3A3A3A', outer: '#6A6A6A', ink: '#FFFFFF', muted: '#A9A9A9', label: '#6A6A6A', dotStroke: '#000000' }
@@ -490,7 +490,7 @@
         saveStudioBlob(await studioEncodeCanvasPng(output), `${name}-${currentTime(s).toFixed(1)}s.png`);
         status.textContent = 'PNG esportato.';
       } else if (kind === 'mp4') {
-        const opaque = s.theme.bg ? s : { ...s, theme: { ...s.theme, bg: STUDIO_BACKGROUNDS.white.hex } };
+        const opaque = s.theme.bg ? s : { ...s, theme: { ...s.theme, bg: THEMES.white.bg } };
         status.textContent = await exportStudioMp4({
           width: s.width, height: s.height, fps: s.fps, frames, onProgress, name: `${name}-${s.fps}fps.mp4`,
           draw: i => { render(out, opaque, Math.min(s.duration, i / s.fps)); return output; }
