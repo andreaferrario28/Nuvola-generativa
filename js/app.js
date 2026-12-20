@@ -3917,7 +3917,7 @@
         }
         const motion = saved.motion;
         state.anim.style = MOTION_STYLES.includes(motion?.style) ? motion.style : 'simulator';
-        state.anim.speed = presetNumber(motion?.speed, 1, .4, 2.5);
+        state.anim.speed = presetNumber(motion?.speed, 1, .1, 2.5);
         state.anim.progress = presetNumber(motion?.progress, 1, 0, 1);
         state.anim.motionTime = presetNumber(motion?.time, 0, 0, Number.MAX_SAFE_INTEGER);
         state.anim.previewTime = presetNumber(motion?.previewTime, 0, 0, Number.MAX_SAFE_INTEGER);
@@ -4085,7 +4085,7 @@
           ['logoPosition', state.typography.position], ['typographyColorInput', state.typography.color],
           ['animStyleSelect', state.anim.style], ['animSpeedSlider', state.anim.speed]
         ]) document.getElementById(id).value = value;
-        document.getElementById('animSpeedVal').textContent = `${state.anim.speed.toFixed(1)}×`;
+        document.getElementById('animSpeedVal').textContent = `${state.anim.speed.toFixed(2)}×`;
         syncTimelineUI();
         if (state.anim.mode === 'continuous-paused') updateAnimStatusUI('PAUSA');
         if (state.anim.mode === 'static') updateAnimStatusUI('MANUALE');
@@ -4215,7 +4215,7 @@
 
         document.getElementById('animSpeedSlider').addEventListener('input', (e) => {
           state.anim.speed = Number(e.target.value);
-          document.getElementById('animSpeedVal').textContent = `${state.anim.speed.toFixed(1)}×`;
+          document.getElementById('animSpeedVal').textContent = `${state.anim.speed.toFixed(2)}×`;
         });
 
         document.getElementById('timelineScrubber').addEventListener('input', (e) => {
